@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Below the Glass · Delvers</title>
+<meta name="description" content="Character builder, party tracker and GM tools for a Heart: The City Beneath campaign.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="root"></div>
+<script src="config.js"></script>
+<script>
+  // Load Firebase only when config.js asks for it.
+  if (window.BTG_CONFIG && window.BTG_CONFIG.firebase) {
+    var v = '10.12.2', base = 'https://www.gstatic.com/firebasejs/' + v + '/';
+    ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js']
+      .forEach(function (f) { document.write('<script src="' + base + f + '"><\/script>'); });
+  }
+</script>
+<script src="adapter.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+rules_version = '2';
+// Below the Glass — Cloud Firestore security rules.
+// 1. Replace GM_UID_HERE with your user id (shown on the page after you sign in).
+// 2. Optional: list your players' Google emails in isMember() so strangers can't join.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isGM() { return signedIn() && request.auth.uid in ['GM_UID_HERE']; }
+    function isMember() {
+      return signedIn();
+      // To restrict to your group, use this instead:
+      // return signedIn() && (isGM() || request.auth.token.email in ['friend1@gmail.com', 'friend2@gmail.com']);
+    }
+    function claimOk() {
+      // A player may edit an unclaimed slot or their own; they can't take someone else's.
+      return resource.data.get('claimedBy', '') in ['', request.auth.uid]
+          && request.resource.data.get('claimedBy', '') in ['', request.auth.uid];
+    }
+
+    // Six character slots: s1–s6
+    match /slots/{id} {
+      allow read: if isMember();
+      allow create: if isGM() || (isMember() && request.resource.data.get('claimedBy', '') in ['', request.auth.uid]);
+      allow update, delete: if isGM() || (isMember() && claimOk());
+    }
+    // Tracker: stress/fallout per slot, and the delve + roll log. GM only.
+    match /track/{id} { allow read: if isMember(); allow write: if isGM(); }
+    match /table/{id} { allow read: if isMember(); allow write: if isGM(); }
+    // GM-only table entries (Deranged Scrawlings fill-ins).
+    match /gmref/{id} { allow read, write: if isGM(); }
+  }
+}
