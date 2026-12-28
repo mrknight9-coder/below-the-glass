@@ -9,7 +9,7 @@ Cursed:'Places touched by the Heart; actively harmful.',Desolate:'Wastes and aba
 Blood:'Physical harm.',Mind:'Fear, madness, mental strain.',Echo:'The Heart rewriting you; mutation and weirdness.',Fortune:'Luck, reputation, money.',Supplies:'Running out of gear, food, light.'};
 const ANC=['Aelfir','Drow','Gnoll','Human'];
 const N=6, IDS=['s1','s2','s3','s4','s5','s6'];
-const blank=()=>({player:'',name:'',ancestry:'',calling:'',cls:'',major:'',minors:[],choices:{},equip:'',equip2:'',gear:'',beats:[{t:'minor',x:''},{t:'minor',x:''}],adv:[],answers:{},bonds:'',look:'',claimedBy:''});
+const blank=()=>({player:'',name:'',ancestry:'',calling:'',cls:'',major:'',minors:[],choices:{},equip:'',equip2:'',gear:'',beats:[{t:'minor',x:''},{t:'minor',x:''}],adv:[],answers:{},haven:{people:{n:'',a:''},place:{n:'',a:''}},bonds:'',look:'',claimedBy:''});
 const S={slots:{},open:null,tab:'pcs'};IDS.forEach(i=>S.slots[i]=blank());
 let db=null,usr=null,me=null,owner=false,gm=false,loaded=false,canWrite=true;
 const dirty={},inflight={},timers={};
@@ -19,7 +19,8 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const norm=d=>{const b=blank();d=d||{};for(const k in b){if(d[k]!==undefined)b[k]=JSON.parse(JSON.stringify(d[k]))}
  if(!Array.isArray(b.minors))b.minors=[];if(!Array.isArray(b.beats))b.beats=[];if(!Array.isArray(b.adv))b.adv=[];while(b.beats.length<2)b.beats.push({t:'minor',x:''});
  b.beats=b.beats.map(x=>({t:['minor','major','zenith'].includes(x&&x.t)?x.t:'minor',x:String(x&&x.x||''),hit:!!(x&&x.hit),adv:String(x&&x.adv||''),ch:String(x&&x.ch||'')}));
- b.adv=b.adv.map(x=>({t:String(x.t||''),x:String(x.x||''),adv:String(x.adv||''),ch:String(x.ch||'')}));return b};
+ b.adv=b.adv.map(x=>({t:String(x.t||''),x:String(x.x||''),adv:String(x.adv||''),ch:String(x.ch||'')}));
+ const hv=(b.haven&&typeof b.haven==='object')?b.haven:{};b.haven={};['people','place'].forEach(k=>{const v=hv[k]||{};const n=parseInt(v.n,10);b.haven[k]={n:n>=1&&n<=20?String(n):'',a:String(v.a||'')}});return b};
 /* all abilities a character holds: [{n,ch,src}] */
 function owned(s){const o=[];if(s.major)o.push({n:s.major,ch:s.choices[s.major],src:'start'});s.minors.forEach(n=>o.push({n,ch:s.choices[n],src:'start'}));
  s.adv.forEach(a=>a.adv&&o.push({n:a.adv,ch:a.ch,src:'adv',beat:a.x}));s.beats.forEach(b=>b.hit&&b.adv&&o.push({n:b.adv,ch:b.ch,src:'beat',beat:b.x}));return o}
@@ -135,7 +136,9 @@ function renderEditor(){const ed=$('#ed');const id=S.open;if(!id){ed.innerHTML=`
    ${s.beats.slice(0,2).map((b,i)=>beatRow(s,b,i,dis)).join('')}
    ${s.adv.length?`<h4 class="advh">Advances taken</h4><ul class="advl">${s.adv.map((a,k)=>`<li data-tip="ab|${esc(s.cls)}|${esc(a.adv)}"><span class="bt ${esc(a.t)}">${esc(a.t)}</span><span><b>${esc(a.adv)}</b>${a.ch?' ('+esc(a.ch)+')':''}<small>from “${esc(a.x||'beat')}”</small></span>${can?`<button class="sm" data-advx="${k}" aria-label="Remove advance">×</button>`:''}</li>`).join('')}</ul>`:''}</div>
   <div><h3>Calling questions</h3>${cl?cl.q.map((q,i)=>`<label class="q">${esc(q)}<textarea data-ans="${i}" rows="2" maxlength="600"${dis}>${esc(s.answers[i]||'')}</textarea></label>`).join(''):'<p class="hint">Choose a calling to see its questions. Answer them as a group — they tie you to other delvers.</p>'}
-   <label class="q">Connections to other delvers<textarea data-f="bonds" rows="2" maxlength="600"${dis}>${esc(s.bonds)}</textarea></label></div>
+   <label class="q">Connections to other delvers<textarea data-f="bonds" rows="2" maxlength="600"${dis}>${esc(s.bonds)}</textarea></label>
+   <h3 class="hvh">Haven questions <span class="qi" data-tip="txt|Session 0: roll a d20 (or pick) for one People and one Place question from the haven questions sheet, then answer out loud. Your answers make Derelictus and the Wakehouse your own." tabindex="0">?</span></h3>
+   ${[['people','People','A person in Derelictus'],['place','Place','A place in Derelictus or the Wakehouse']].map(([k,l,ph])=>`<div class="hvq"><label class="hvn">${l} #<select data-hvn="${k}"${dis}><option value="">—</option>${Array.from({length:20},(_,i)=>`<option${String(i+1)===s.haven[k].n?' selected':''}>${i+1}</option>`).join('')}</select></label><label class="hva">Answer<textarea data-hva="${k}" rows="2" maxlength="600" placeholder="${ph}"${dis}>${esc(s.haven[k].a)}</textarea></label></div>`).join('')}</div>
  </div>
  <div id="sum"></div></article>`;
  bindEditor(id);renderSum(id)}
@@ -187,6 +190,8 @@ function bindEditor(id){const ed=$('#ed'),s=()=>S.slots[id];
  ed.querySelectorAll('[data-advx]').forEach(el=>el.onclick=()=>{s().adv.splice(+el.dataset.advx,1);save(id);renderEditor()});
  const sb=$('#sheetbtn');if(sb)sb.onclick=()=>openSheet(id);
  ed.querySelectorAll('[data-beat-x]').forEach(el=>el.addEventListener('input',()=>{s().beats[+el.dataset.beatX].x=el.value;save(id);renderSum(id)}));
+ ed.querySelectorAll('[data-hvn]').forEach(el=>el.addEventListener('change',()=>{s().haven[el.dataset.hvn].n=el.value;save(id)}));
+ ed.querySelectorAll('[data-hva]').forEach(el=>el.addEventListener('input',()=>{s().haven[el.dataset.hva].a=el.value;save(id)}));
  ed.querySelectorAll('[data-ans]').forEach(el=>el.addEventListener('input',()=>{s().answers[el.dataset.ans]=el.value;save(id)}));
  const cb=$('#claim');if(cb)cb.onclick=()=>claim(id);
  const rb=$('#release');if(rb)rb.onclick=()=>{s().claimedBy='';save(id,true);renderEditor();renderSlots()};
@@ -211,12 +216,15 @@ function renderGM(){const g=$('#gmroll');if(!G2.edit&&$('#gmt')&&!$('#gmt').inne
   <h3>Party gaps</h3><ul class="chk">${gapsSk.length?`<li class="w">No one has: ${gapsSk.join(', ')}</li>`:''}${gapsDo.length?`<li class="n">Domains no one has: ${gapsDo.join(', ')} — handy as threatening landmarks.</li>`:''}${R.every(x=>!x.r.prot.Mind)?'<li class="w">No one has Mind protection.</li>':''}
   <li class="n">Starting domains to seed on the map: ${[...new Set(P.map(x=>CLS[x.s.cls]?.domain).filter(Boolean))].join(', ')||'—'}</li></ul></div>
   <div><h3>Skills</h3>${cov(SK,'sk')}<h3>Domains</h3>${cov(DO,'dom')}<p class="hint">● has it · ✦ knack (has it twice)</p></div></div>
+ <h3>Derelictus &amp; the Wakehouse <span class="pg">haven questions</span></h3>${havenGM(R)}
  <h3>Calling answers &amp; connections</h3><div class="answers">${R.map(x=>{const cl=CALL[x.s.calling];const qs=cl?cl.q.map((q,i)=>x.s.answers[i]?`<dt>${esc(q)}</dt><dd>${esc(x.s.answers[i])}</dd>`:'').join(''):'';
   return `<div><h4>${esc(x.s.name||'Slot '+(x.i+1))}</h4>${qs||x.s.bonds?`<dl>${qs}${x.s.bonds?`<dt>Connections</dt><dd>${esc(x.s.bonds)}</dd>`:''}</dl>`:'<p class="hint">Nothing yet.</p>'}</div>`}).join('')}</div>`;
  $('#copy').onclick=async()=>{const t=mdSummary(R);try{await navigator.clipboard.writeText(t);$('#copy').textContent='Copied ✓'}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');$('#copy').textContent='Copied ✓'}catch(_){}ta.remove()}setTimeout(()=>{const b=$('#copy');if(b)b.textContent='Copy summary'},2000)}}
+function havenGM(R){const col=(k,l)=>{const rows=R.filter(x=>x.s.haven[k].a.trim());return `<div><h4>${l}</h4>${rows.length?`<dl>${rows.map(x=>`<dt>${esc(x.s.name||'Slot '+(x.i+1))}${x.s.haven[k].n?' · #'+esc(x.s.haven[k].n):''}</dt><dd>${esc(x.s.haven[k].a)}</dd>`).join('')}</dl>`:'<p class="hint">Nothing yet.</p>'}</div>`};
+ return `<div class="answers hv2">${col('people','People')}${col('place','Places')}</div><p class="hint">After Session 0, file people in <code>npcs/</code> and places in <code>world/locations/derelictus.md</code>.</p>`}
 function mdSummary(R){let o='# Below the Glass — party\n\n';R.forEach(x=>{const s=x.s;o+=`## ${s.name||'Slot '+(x.i+1)} (${s.player||'?'})\n${[s.ancestry,s.calling,s.cls].filter(Boolean).join(' · ')}\n`;
  o+=`- Skills: ${Object.keys(x.r.src.sk).join(', ')}\n- Domains: ${Object.keys(x.r.src.dom).join(', ')}\n- Protection: ${RS.map(r=>r+' '+x.r.prot[r]).join(', ')}\n- Abilities: ${owned(s).map(o=>o.n+(o.ch?' ('+o.ch+')':'')+(o.src!=='start'?' [advance]':'')).join(', ')}\n- Gear: ${[CLS[s.cls]?.eq.get,s.equip,s.equip2,s.gear].filter(Boolean).join('; ')}\n`;
- s.beats.filter(b=>b.x).forEach(b=>o+=`- Beat (${b.t}): ${b.x}\n`);const cl=CALL[s.calling];if(cl)cl.q.forEach((q,i)=>{if(s.answers[i])o+=`- ${q} — ${s.answers[i]}\n`});if(s.bonds)o+=`- Connections: ${s.bonds}\n`;o+='\n'});return o}
+ s.beats.filter(b=>b.x).forEach(b=>o+=`- Beat (${b.t}): ${b.x}\n`);[['people','People'],['place','Place']].forEach(([k,l])=>{const h=s.haven[k];if(h.a.trim())o+=`- Haven (${l}${h.n?' #'+h.n:''}): ${h.a}\n`});const cl=CALL[s.calling];if(cl)cl.q.forEach((q,i)=>{if(s.answers[i])o+=`- ${q} — ${s.answers[i]}\n`});if(s.bonds)o+=`- Connections: ${s.bonds}\n`;o+='\n'});return o}
 
 /* ---------- persistence ---------- */
 function save(id,now){if(!db||!canWrite)return;dirty[id]=true;clearTimeout(timers[id]);timers[id]=setTimeout(()=>flush(id),now?0:700);if(S.tab==='gm')renderGM()}
@@ -386,12 +394,13 @@ function sheetHTML(id){const s=S.slots[id],c=CLS[s.cls],cl=CALL[s.calling],r=com
   <h2>Beats</h2><ul>${s.beats.slice(0,2).map(b=>`<li><span class="bt">${esc(b.t)}</span>${esc(b.x)||'&nbsp;'}${b.hit?' ✓':''}</li>`).join('')}</ul>
   ${s.adv.length?`<p class="pg">Advances banked: ${s.adv.map(a=>esc(a.adv)).join(', ')}</p>`:''}
   <h2>Calling questions</h2><dl class="qa">${qs}</dl>
-  <h2>Connections</h2><p style="margin:0">${esc(s.bonds)||'<span class="ln" style="display:block"></span>'}</p></div></div>
+  <h2>Connections</h2><p style="margin:0">${esc(s.bonds)||'<span class="ln" style="display:block"></span>'}</p>
+  <h2>Haven</h2><dl class="qa">${[['people','People'],['place','Place']].map(([k,l])=>`<dt>${l}${s.haven[k].n?' (#'+esc(s.haven[k].n)+')':''}</dt><dd>${esc(s.haven[k].a)||'<div class="ln"></div>'}</dd>`).join('')}</dl></div></div>
  <div class="foot">Ability text is summarised; page numbers point to the full wording (p. = Heart core Delve Edition, W = Ways &amp; Means).</div></div>`}
 function sheetText(id){const s=S.slots[id],r=compute(s);let o=`${s.name||'Unnamed delver'} — ${[s.ancestry,s.calling,s.cls].filter(Boolean).join(' · ')} (${s.player||'?'})\n`;
  o+=`Skills: ${Object.keys(r.src.sk).join(', ')}\nDomains: ${Object.keys(r.src.dom).join(', ')}\nProtection: ${RS.map(x=>x+' '+protOf(id)[x]).join(', ')}\n`;
  o+=`Abilities: ${owned(s).map(x=>x.n+(x.ch?' ('+x.ch+')':'')).join(', ')}\nGear: ${[CLS[s.cls]?.res,CLS[s.cls]?.eq.get,s.equip,s.equip2,s.gear].filter(Boolean).join('; ')}\n`;
- s.beats.forEach(b=>b.x&&(o+=`Beat (${b.t}): ${b.x}${b.hit?' [hit]':''}\n`));return o}
+ s.beats.forEach(b=>b.x&&(o+=`Beat (${b.t}): ${b.x}${b.hit?' [hit]':''}\n`));[['people','People'],['place','Place']].forEach(([k,l])=>{if(s.haven[k].a.trim())o+=`Haven ${l}${s.haven[k].n?' #'+s.haven[k].n:''}: ${s.haven[k].a}\n`});return o}
 let dl=null;
 async function openSheet(id){hideTip();const s=S.slots[id];if(dl===null){try{dl=await claude.use('downloads')}catch(e){dl=false}}
  modal(`<div class="shbar"><b>Character sheet</b><span class="sp"></span>${window.BTG_HOST?'<button class="pri" id="shpr">Print / Save as PDF</button>':''}${dl?`<button${window.BTG_HOST?'':' class="pri"'} id="shdl">Download sheet</button>`:''}<button id="shcp">Copy as text</button><button id="shx">Close</button></div>
