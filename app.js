@@ -255,17 +255,31 @@ const DICE=[4,6,8,10,12];
 const FALL={Minor:{Blood:'Battered,Bleeding,Disarmed,Furious,Limping,Ringing Head,Shattered,Spitting Teeth,Tired,Winded',Mind:'Clouded,Creepy,Collateral Magic,Fascination,Figment,Shaken,Take the Edge Off,Vulnerable,Weird',Echo:'Buboes,Conduit,Deja Vu,Exodus,Follower,Glitch,Hex-Eye,The Ravening Call,Strange Appetite,Siren Song',Fortune:'Broken,Collateral,Foreboding,The Hard Way,In Trouble,Long Way Round,Separated,Word of Mouth,Unlucky',Supplies:'Broken,Damaged,Darkness,Debtor,Empty,Half Rations,Out of Ammo,Shattered,Used Up'},Major:{Blood:'Arterial Wound,Blinded,Broken Arm,Broken Leg,Critical Injury,Downed,Exhausted',Mind:'Aetheric Resonance,Addict,Delusion,Despair,Memory Holes,Phantasm,Scarred,Unsettling',Echo:'Blooded,Cult,Dark Cravings,Eyes,The Life Not Lived,Meat,Mirage,The Ravening Beast,Reconfigured Physiology,Vanished',Fortune:'Crisis,Destroyed,Exiled,Grievance,Hell For Weather,Lost Map,Lost Property,No Way Out,Reputation,The Road Less Travelled,Unwilling Leader',Supplies:'In The Dark,Lost Property,No Rations,Services Rendered,Sold,Spoiled'}};
 const z0=()=>Object.fromEntries(RS.map(r=>[r,0]));
 const tblank=()=>({stress:z0(),adj:z0(),fallout:[],hit:[false,false]});
-const TBL0=()=>({die:4,log:[],delve:{name:"The Lamplighters' Cut",route:'Derelictus → Grip Station',max:12,cur:12,conn:'Relight all the marker lamps',connDone:false,events:[]}});
+const TBL0=()=>({die:4,log:[],wake:{scr:0,str:0},delve:{name:"The Lamplighters' Cut",route:'Derelictus → Grip Station',max:12,cur:12,conn:'Relight all the marker lamps',connDone:false,events:[]}});
 const T={table:TBL0(),track:{},tblVer:false,undo:null};IDS.forEach(i=>T.track[i]=tblank());
 const tnorm=d=>{const b=tblank();d=d||{};if(d.stress)RS.forEach(r=>b.stress[r]=+d.stress[r]||0);if(d.adj)RS.forEach(r=>b.adj[r]=+d.adj[r]||0);if(Array.isArray(d.fallout))b.fallout=d.fallout.map(f=>({n:String(f.n||''),sev:f.sev==='Major'?'Major':'Minor',r:RS.includes(f.r)?f.r:'Blood'}));if(Array.isArray(d.hit))b.hit=[!!d.hit[0],!!d.hit[1]];return b};
-const tbnorm=d=>{const b=TBL0();if(!d)return b;b.die=DICE.includes(+d.die)?+d.die:4;b.log=Array.isArray(d.log)?d.log.slice(0,8).map(String):[];const v=d.delve||{};
+const tbnorm=d=>{const b=TBL0();if(!d)return b;if(d.wake){b.wake.scr=Math.max(0,Math.min(10,+d.wake.scr||0));b.wake.str=Math.max(0,Math.min(3,+d.wake.str||0))}b.die=DICE.includes(+d.die)?+d.die:4;b.log=Array.isArray(d.log)?d.log.slice(0,8).map(String):[];const v=d.delve||{};
  Object.assign(b.delve,{name:String(v.name??b.delve.name),route:String(v.route??''),max:Math.max(1,+v.max||12),cur:Math.max(0,+(v.cur??v.max??12)),conn:String(v.conn??''),connDone:!!v.connDone,events:Array.isArray(v.events)?v.events.map(e=>({t:String(e.t||''),d:!!e.d})):[]});return b};
 const rollD=n=>1+Math.floor(Math.random()*n);
 const tTotal=t=>RS.reduce((a,r)=>a+(+t.stress[r]||0),0);
 const protOf=id=>{const r=compute(S.slots[id]).prot,a=T.track[id].adj,o={};RS.forEach(x=>o[x]=Math.max(0,(r[x]||0)+(a[x]||0)));if(S.slots[id].cls==='Deep Apiarist')o.Mind=0;return o};
 let tDeferred=false,lastRoll=null;
 
-function subTrk(){if(!db)return;
+const SCHEMES=[['broadsheet','Minor','The broadsheet','Word of Mouth'],['picket','Minor','The picket','In Trouble'],['informant','Minor','The informant (Little Horn)','Collateral'],['inquiry','Major','The inquiry','Reputation'],['raid','Major','The raid','Grievance'],['order','Zenith','The order (warn a session early)','']];
+const SCR_AT={4:'Minor scheme lands',7:'Major scheme lands · Board inquiry',10:'Closing Night'};
+const WK={sch:{},loaded:false};
+function subWake(){if(!db||!gm)return;db.doc('gmref/wake').onSnapshot(sn=>{WK.loaded=true;const d=sn.exists?sn.data():{};WK.sch={};if(d&&d.sch)for(const k in d.sch)if(['landed','thwarted'].includes(d.sch[k]))WK.sch[k]=d.sch[k];if(S.tab==='trk')trkRefresh()},()=>{})}
+function wakePanel(){const w=T.table.wake,ro=!gm;const next=[4,7,10].find(n=>w.scr<n);
+ const boxes=Array.from({length:10},(_,i)=>{const n=i+1;return `<span class="sbx${n<=w.scr?' on':''}${SCR_AT[n]?' mk':''}" title="${SCR_AT[n]||''}">${SCR_AT[n]?n:''}</span>`}).join('');
+ return `<section class="band wake"><div class="dhead"><h2>The Wakehouse</h2><span class="tl">Arc: Scrutiny closes the house at 10 · see the arc file</span></div>
+ <div class="wgrid"><div><div class="wl"><b>Scrutiny</b> <span class="big2">${w.scr}</span><span class="tl">/ 10</span>${gm?`<button class="sm" data-wk="scr-1" aria-label="Scrutiny minus 1">−</button><button class="sm" data-wk="scr+1" aria-label="Scrutiny plus 1">+</button>`:''}</div>
+  <div class="sbar" role="img" aria-label="Scrutiny ${w.scr} of 10">${boxes}</div>
+  <p class="tl" style="margin:6px 0 0">${w.scr>=10?'<b class="red">Closing Night.</b> The Board orders the house shut by the next bell.':`Next: <b>${esc(SCR_AT[next])}</b> at ${next}.`} +1 between sessions, +1 per public rule break, fame or landed scheme · −1 max per session.</p></div>
+ <div><div class="wl"><b>Strikes</b> <span class="big2">${w.str}</span><span class="tl">/ 3</span>${gm?`<button class="sm" data-wk="str-1" aria-label="Strikes minus 1">−</button><button class="sm" data-wk="str+1" aria-label="Strikes plus 1">+</button>`:''}</div>
+  <div class="stk">${[1,2,3].map(n=>`<span class="sbx big${n<=w.str?' on':''}"></span>`).join('')}</div>
+  <p class="tl" style="margin:6px 0 0">${w.str>=3?`<b class="red">Out for a week.</b> Tallow's doctor, priest, fence and fixer won't answer until she gets an apology she believes.${gm?' <button class="sm" data-wk="apology">Apology accepted</button>':''}`:'Shared by the party. Three strikes and Tallow sends you away for a week.'}</p></div>
+ ${gm?`<div><b>Pellucid's schemes</b> <span class="tl">GM only</span><ul class="sch">${SCHEMES.map(([k,t,n,f])=>{const st=WK.sch[k]||'';return `<li class="${st}"><span class="bt ${t==='Minor'?'minor':t==='Major'?'major':'zenith'}">${t}</span><span class="sn2"><span class="nm">${esc(n)}</span>${f&&st==='thwarted'?` <small>→ ${esc(f)} fallout</small>`:''}</span><span class="sbtn"><button class="sm${st==='landed'?' on':''}" data-sch="${k}" data-st="landed">Landed</button>${k==='order'?'':`<button class="sm${st==='thwarted'?' on':''}" data-sch="${k}" data-st="thwarted">Thwarted</button>`}</span></li>`}).join('')}</ul></div>`:''}</div></section>`}
+function subTrk(){if(!db)return;subWake();
  db.collection('track').onSnapshot(sn=>{let ch=false;sn.docs.forEach(d=>{if(IDS.includes(d.id)&&d.exists&&!tBusy['track/'+d.id]){T.track[d.id]=tnorm(d.data());ch=true}});
    sn.docChanges().forEach(c=>{if(c.type==='removed'&&IDS.includes(c.doc.id)){T.track[c.doc.id]=tblank();ch=true}});if(ch)trkRefresh()},()=>{});
  db.doc('table/state').onSnapshot(sn=>{if(tBusy['table/state'])return;T.table=tbnorm(sn.exists?sn.data():null);trkRefresh()},()=>{})}
@@ -301,6 +315,7 @@ function renderTrk(){const box=$('#trk');if(!box)return;const d=T.table.delve,do
  <span class="tl">Suggested: ${P.length>=5?14:12} (4 delvers 12, 5 delvers 14)</span></div>`:'<div class="dgrid"><div></div>'}
  <div><ul class="ev">${d.events.map((e,i)=>`<li><input type="checkbox" data-ev="${i}"${e.d?' checked':''} aria-label="Event done"${ro}><input type="text" class="bare" data-evt="${i}" value="${esc(e.t)}" aria-label="Event"${ro}>${gm?`<button class="sm" data-evx="${i}" aria-label="Remove event">×</button>`:''}</li>`).join('')}</ul>
  <div class="ctl">${gm?'<button class="sm" id="evadd">+ Event</button>':''}<label class="tl cl"><input type="checkbox" id="cd"${d.connDone?' checked':''}${ro}> Connection:</label><input class="bare" id="cn" value="${esc(d.conn)}" style="flex:1" aria-label="Connection goal"${ro}></div></div></div></section>
+ ${wakePanel()}
  <section class="band"><div class="dhead" style="margin-bottom:12px"><h2>The delvers</h2>${gm?`<div class="ctl"><span class="tl">Stress die</span><select id="sdie">${opts(T.table.die)}</select><button id="undo"${T.undo?'':' disabled'}>Undo</button></div>`:''}</div>
  ${P.length?`<div class="party">${P.map(x=>cardT(x.id,x.i)).join('')}</div>`:'<p class="hint">No delvers yet — characters from the Characters tab show up here automatically.</p>'}</section>
  <div class="band tfoot"><div style="flex-basis:100%"><div class="tl">Recent rolls</div>${T.table.log.length?T.table.log.map(x=>`<div>${esc(x)}</div>`).join(''):'<div class="mut">Nothing rolled yet</div>'}</div><span>Fallout: d12 ≤ total stress. 1–6 Minor clears that resistance; 7–12 Major clears all (core p.78).</span><span>Protection comes from the character sheet; adjust it here for gear or effects.</span></div>`;
@@ -336,6 +351,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('#trk button');if
   let used=[...dropped];const html=(zero?keep:ds).map(v=>{const i=used.indexOf(v);if(!zero&&i>-1){used.splice(i,1);return `<span class="d x">${v}</span>`}return `<span class="d${v===hi?' hi':''}">${v}</span>`}).join('')+(zero?'<span class="tl">pool emptied: 1d10</span>':'');
   lastRoll={n,k,html,o};$('#dice').innerHTML=html;$('#out').textContent=o;return}
  if(!gm)return;
+ if(b.dataset.wk){const a=b.dataset.wk;tTable(t=>{const w=t.wake;if(a==='scr+1')w.scr=Math.min(10,w.scr+1);if(a==='scr-1')w.scr=Math.max(0,w.scr-1);if(a==='str+1')w.str=Math.min(3,w.str+1);if(a==='str-1')w.str=Math.max(0,w.str-1);if(a==='apology')w.str=0;
+   tNote(a==='apology'?'Wakehouse: apology accepted, strikes reset':a.startsWith('scr')?`Wakehouse Scrutiny ${w.scr}/10${SCR_AT[w.scr]&&a==='scr+1'?' — '+SCR_AT[w.scr]:''}`:`Wakehouse strikes ${w.str}/3`)});return}
+ if(b.dataset.sch){const k=b.dataset.sch,st=b.dataset.st;WK.sch[k]=WK.sch[k]===st?undefined:st;if(!WK.sch[k])delete WK.sch[k];renderTrk();
+   const sc=SCHEMES.find(x=>x[0]===k);if(WK.sch[k])tTable(t=>tNote(`Scheme ${WK.sch[k]}: ${sc[2]}`),false);
+   db&&db.doc('gmref/wake').set({sch:{...WK.sch}}).then(()=>conn('Saved',true)).catch(()=>conn('Not saved',false));return}
  if(b.dataset.hit){const v=rollD(+b.dataset.hit);tTable(t=>{t.delve.cur=Math.max(0,t.delve.cur-v);tNote(`Delve −${v} (d${b.dataset.hit})`)});return}
  if(b.id==='boon'||b.id==='bane'){const v=rollD(+$('#bbd').value);tTable(t=>{t.delve.cur=Math.max(0,b.id==='boon'?t.delve.cur-v:t.delve.cur+v);tNote(`${b.id==='boon'?'Boon −':'Bane +'}${v} on the delve`)});return}
  if(b.id==='dreset'){const m=Math.max(1,+$('#dmax').value||12);tTable(t=>{t.delve.max=m;t.delve.cur=m;t.delve.events.forEach(x=>x.d=false);t.delve.connDone=false});return}
