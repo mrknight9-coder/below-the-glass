@@ -224,3 +224,11 @@ dl{margin:0;font-size:15px}dt{color:var(--mut);font-size:13px;margin-top:8px}dd{
 #trk .sbtn{display:flex;gap:4px}#trk .sbtn button{min-height:30px;font-size:13px;padding:0 8px}#trk .sbtn button.on{background:var(--red);border-color:var(--red);color:#fff}
 @media(max-width:900px){#trk .wgrid{grid-template-columns:1fr 1fr}#trk .wgrid>div:last-child{grid-column:1/-1}}
 @media(max-width:520px){#trk .wgrid{grid-template-columns:1fr}}
+
+/* fallout reference */
+.fxd{margin:0;padding:6px 10px;border-left:3px solid var(--teal);background:#14201e;border-radius:0 8px 8px 0;font-size:15px;min-height:1.6em}
+.fxl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:38vh;overflow:auto}
+.fxl button{width:100%;text-align:left;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;min-height:0;padding:6px 8px;font-size:14px}
+.fxl button small{flex-basis:100%;color:var(--mut);font-size:13px}.fxl button.on{border-color:var(--teal);background:#14201e}
+.fxc{border-top:3px solid var(--c)}.fxc h4{color:var(--c)}
+#trk .tag[data-tip]{cursor:help}
