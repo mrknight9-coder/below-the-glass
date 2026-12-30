@@ -95,14 +95,15 @@ const editable=id=>{const s=S.slots[id];if(db&&!loaded)return false;return canWr
 /* ---------- render: shell ---------- */
 function shell(){$('#root').innerHTML=`
 <header class="band top"><div><h1>Below the Glass · Delvers</h1><div class="sub">Heart: The City Beneath · six slots · hover or tap <span class="qi" aria-hidden="true">?</span> for rules</div></div>
-<div class="tb"><span class="pill" id="conn">Connecting…</span><div class="tabs" role="tablist"><button role="tab" id="t-pcs" aria-selected="true">Characters</button><button role="tab" id="t-trk" aria-selected="false">Tracker</button><button role="tab" id="t-gm" aria-selected="false">GM view</button></div></div></header>
+<div class="tb"><span class="pill" id="conn">Connecting…</span><div class="tabs" role="tablist"><button role="tab" id="t-pcs" aria-selected="true">Characters</button><button role="tab" id="t-brd" aria-selected="false">Board</button><button role="tab" id="t-trk" aria-selected="false">Tracker</button><button role="tab" id="t-gm" aria-selected="false">GM view</button></div></div></header>
 <section class="band" id="pcs"><div class="slots" id="slots"></div><div id="ed"></div></section>
+<section class="band" id="brd" hidden></section>
 <section id="trk" hidden></section>
 <section class="band" id="gm" hidden><div id="gmroll"></div><section class="gmt" id="gmt"></section></section>
 <div class="modal" id="m"><div class="box" id="mb" role="dialog" aria-modal="true"></div></div>
 <footer class="band foot"><span>Summaries are paraphrased; page numbers point to the full wording (p. = core Delve Edition, W = Ways &amp; Means).</span><span id="who"></span></footer>`;
- $('#t-pcs').onclick=()=>setTab('pcs');$('#t-gm').onclick=()=>setTab('gm');$('#t-trk').onclick=()=>setTab('trk');renderSlots();renderEditor()}
-function setTab(t){S.tab=t;['pcs','trk','gm'].forEach(k=>{$('#t-'+k).setAttribute('aria-selected',t===k);$('#'+k).hidden=t!==k});if(t==='gm'){renderGM();renderGMTools()}if(t==='trk')renderTrk()}
+ $('#t-pcs').onclick=()=>setTab('pcs');$('#t-gm').onclick=()=>setTab('gm');$('#t-trk').onclick=()=>setTab('trk');$('#t-brd').onclick=()=>setTab('brd');renderSlots();renderEditor()}
+function setTab(t){S.tab=t;['pcs','brd','trk','gm'].forEach(k=>{$('#t-'+k).setAttribute('aria-selected',t===k);$('#'+k).hidden=t!==k});if(t==='gm'){renderGM();renderGMTools()}if(t==='trk')renderTrk();if(t==='brd')renderBoard()}
 function conn(txt,ok){const c=$('#conn');if(c){c.textContent=txt;c.className='pill'+(ok?' ok':'')}}
 
 function renderSlots(){const box=$('#slots');box.innerHTML=IDS.map((id,i)=>{const s=S.slots[id],c=s.cls,taken=!!(s.name||s.cls||s.player||s.claimedBy);
@@ -266,12 +267,13 @@ const DICE=[4,6,8,10,12];
 const FALL={Minor:{Blood:'Battered,Bleeding,Disarmed,Furious,Limping,Ringing Head,Shattered,Spitting Teeth,Tired,Winded',Mind:'Clouded,Creepy,Collateral Magic,Fascination,Figment,Shaken,Take the Edge Off,Vulnerable,Weird',Echo:'Buboes,Conduit,Deja Vu,Exodus,Follower,Glitch,Hex-Eye,The Ravening Call,Strange Appetite,Siren Song',Fortune:'Broken,Collateral,Foreboding,The Hard Way,In Trouble,Long Way Round,Separated,Word of Mouth,Unlucky',Supplies:'Broken,Damaged,Darkness,Debtor,Empty,Half Rations,Out of Ammo,Shattered,Used Up'},Major:{Blood:'Arterial Wound,Blinded,Broken Arm,Broken Leg,Critical Injury,Downed,Exhausted',Mind:'Aetheric Resonance,Addict,Delusion,Despair,Memory Holes,Phantasm,Scarred,Unsettling',Echo:'Blooded,Cult,Dark Cravings,Eyes,The Life Not Lived,Meat,Mirage,The Ravening Beast,Reconfigured Physiology,Vanished',Fortune:'Crisis,Destroyed,Exiled,Grievance,Hell For Weather,Lost Map,Lost Property,No Way Out,Reputation,The Road Less Travelled,Unwilling Leader',Supplies:'In The Dark,Lost Property,No Rations,Services Rendered,Sold,Spoiled'}};
 const z0=()=>Object.fromEntries(RS.map(r=>[r,0]));
 const tblank=()=>({stress:z0(),adj:z0(),fallout:[],hit:[false,false]});
-const TBL0=()=>({die:4,log:[],sess:0,minus:-1,saved:[],recaps:[],wake:{scr:0,str:0},delve:{name:"The Lamplighters' Cut",route:'Derelictus → Grip Station',max:12,cur:12,conn:'Relight all the marker lamps',connDone:false,events:[]}});
+const TBL0=()=>({die:4,log:[],sess:0,minus:-1,saved:[],recaps:[],board:{},wake:{scr:0,str:0},delve:{name:"The Lamplighters' Cut",route:'Derelictus → Grip Station',max:12,cur:12,conn:'Relight all the marker lamps',connDone:false,events:[]}});
 const T={table:TBL0(),track:{},tblVer:false,undo:[]};const pushUndo=u=>{T.undo.push(u);if(T.undo.length>15)T.undo.shift()};IDS.forEach(i=>T.track[i]=tblank());
 const tnorm=d=>{const b=tblank();d=d||{};if(d.stress)RS.forEach(r=>b.stress[r]=+d.stress[r]||0);if(d.adj)RS.forEach(r=>b.adj[r]=+d.adj[r]||0);if(Array.isArray(d.fallout))b.fallout=d.fallout.map(f=>({n:String(f.n||''),sev:f.sev==='Major'?'Major':'Minor',r:RS.includes(f.r)?f.r:'Blood'}));if(Array.isArray(d.hit))b.hit=[!!d.hit[0],!!d.hit[1]];return b};
 const tbnorm=d=>{const b=TBL0();if(!d)return b;if(d.wake){b.wake.scr=Math.max(0,Math.min(10,+d.wake.scr||0));b.wake.str=Math.max(0,Math.min(3,+d.wake.str||0))}b.die=DICE.includes(+d.die)?+d.die:4;b.sess=Math.max(0,Math.min(99,Math.floor(+d.sess||0)));b.minus=Number.isFinite(+d.minus)?+d.minus:-1;
  b.saved=Array.isArray(d.saved)?d.saved.slice(0,30).map(x=>({name:String(x&&x.name||'Untitled delve'),route:String(x&&x.route||''),max:Math.max(1,Math.min(60,+(x&&x.max)||12)),conn:String(x&&x.conn||'')})):[];
- b.recaps=Array.isArray(d.recaps)?d.recaps.slice(0,12).map(String):[];b.log=Array.isArray(d.log)?d.log.slice(0,8).map(String):[];const v=d.delve||{};
+ b.recaps=Array.isArray(d.recaps)?d.recaps.slice(0,12).map(String):[];
+ if(d.board&&typeof d.board==='object')for(const k in d.board){const n=+k;if(Number.isInteger(n)&&n>=0&&n<100){const v=d.board[k]||{};b.board[n]={hidden:!!v.hidden,taken:['A','B','C','D'].includes(v.taken)?v.taken:''}}}b.log=Array.isArray(d.log)?d.log.slice(0,8).map(String):[];const v=d.delve||{};
  Object.assign(b.delve,{name:String(v.name??b.delve.name),route:String(v.route??''),max:Math.max(1,+v.max||12),cur:Math.max(0,+(v.cur??v.max??12)),conn:String(v.conn??''),connDone:!!v.connDone,events:Array.isArray(v.events)?v.events.map(e=>({t:String(e.t||''),d:!!e.d})):[]});return b};
 const rollD=n=>1+Math.floor(Math.random()*n);
 const tTotal=t=>RS.reduce((a,r)=>a+(+t.stress[r]||0),0);
@@ -283,14 +285,33 @@ const SCR_AT={4:'Minor scheme lands',7:'Major scheme lands · Board inquiry',10:
 const CLOSE_SESS=4; // Closing Night can't come before this session
 const scrCap=sess=>sess<CLOSE_SESS?9:10;
 const PRESETS=()=>{const f=filled().length>=5;return [
- {name:"The Lamplighters' Cut",route:'s01 · Derelictus → Grip Station',max:f?14:12,conn:'Relight all the marker lamps'},
- {name:'To Last Orders',route:'s02 · Derelictus → Grip Station → the Vermissian (start at Grip over a lit Cut: 5/6)',max:f?9:8,conn:''},
- {name:'The gnawed cellar',route:"s02 · Last Orders → the Rat-King's Court, via the Labyrinth pocket",max:f?13:11,conn:'Broker a peace with the Rat-King'},
- {name:'The Redcap run',route:'s03 Job A · Redcap Grove → Grip Station by the Vermissian',max:f?12:10,conn:''},
- {name:'The Hang Station egg',route:'s03 Job B · Derelictus → Hang Station by the Pulse line',max:f?14:12,conn:''},
- {name:'The egg heist',route:'s03 Job B · the flooded nest under the lowest platform',max:6,conn:''},
- {name:'The pilgrim road',route:'s03 Job C · the Temple of the Moon Beneath → Chollerous',max:f?11:9,conn:''},
- {name:'The Uncharted Line',route:'Tier 0–1 · quarantined by the Office of Closure and Mitigation',max:8,conn:''}]};
+ {s:1,name:"The Lamplighters' Cut",route:'s01 · Derelictus → Grip Station',max:f?14:12,conn:'Relight all the marker lamps'},
+ {s:2,name:'To Last Orders',route:'s02 · Derelictus → Grip Station → the Vermissian (start at Grip over a lit Cut: 5/6)',max:f?9:8,conn:''},
+ {s:2,name:'The gnawed cellar',route:"s02 · Last Orders → the Rat-King's Court, via the Labyrinth pocket",max:f?13:11,conn:'Broker a peace with the Rat-King'},
+ {s:3,j:'A',name:'The Redcap run',route:'s03 Job A · Redcap Grove → Grip Station by the Vermissian',max:f?12:10,conn:''},
+ {s:3,j:'B',name:'The Hang Station egg',route:'s03 Job B · Derelictus → Hang Station by the Pulse line',max:f?14:12,conn:''},
+ {s:3,j:'B',name:'The egg heist',route:'s03 Job B · the flooded nest under the lowest platform',max:6,conn:''},
+ {s:3,j:'C',name:'The pilgrim road',route:'s03 Job C · the Temple of the Moon Beneath → Chollerous',max:f?11:9,conn:''},
+ {s:0,name:'The Uncharted Line (practice run)',route:'s00 · Muttonbone Station → Derelictus, home to the Wakehouse door',max:f?5:4,conn:''},
+ {s:-1,name:'The Uncharted Line (full)',route:'Tier 0–1 · Derelictus → Muttonbone Station',max:8,conn:''}]};
+const presetOpts=()=>{const pre=PRESETS(),cur=T.table.sess,ss=[...new Set(pre.map(x=>x.s))].sort((a,b)=>(a===cur?-1:b===cur?1:0)||((a<0?99:a)-(b<0?99:b)));
+ return ss.map(n=>`<optgroup label="${n<0?'Other':`Session ${n}${n===cur?' · this session':''}`}">${pre.map((x,i)=>x.s===n?`<option value="p${i}">${x.j?'Job '+x.j+' · ':''}${esc(x.name)} (${x.max})</option>`:'').join('')}</optgroup>`).join('')};
+// Player-facing notices, by session. k = job key, d = delve to load when taken.
+const BOARD={
+ 1:[{k:'A',h:'LAMPLIGHTERS WANTED',t:"Crew of four went down the old maintenance cut toward Grip Station to relight the marker lamps. Four bells overdue. Bring them home.",pay:'d6 Haven each, bonus for the lamp ledger',ask:'Ossery Vane, at the counter',d:"The Lamplighters' Cut"}],
+ 2:[{k:'A',h:'PEST CONTROL WANTED',t:'Rats in the cellar. Big ones. Previous help did not work out.',pay:'Good pay. Ask at the bar.',ask:'Last Orders. Tallow has added, in chalk: "Two drinks. No more."',d:'To Last Orders'}],
+ 3:[{k:'A',h:'DELIVERY. NO QUESTIONS.',t:"Six crates, Redcap Grove to the sages at Grip Station by the Vermissian. Handle gently. Don't open them. Bring back what the sages give you, unopened.",pay:'A fair share of the goods, and nobody counts too carefully',ask:"Versival at the Grove. You'll know him. He won't be wearing much.",d:'The Redcap run'},
+  {k:'B',h:'WANTED: ONE EGG, WHOLE.',t:'From the lake under Hang Station, on the Pulse line. Discretion valued above all. Half paid up front, in Spire coin.',pay:'Handsomely',ask:"Velvet Mor. Bring nothing you'd mind getting wet.",d:'The Hang Station egg'},
+  {k:'C',h:'ESCORTS WANTED FOR PILGRIMS',t:'The Temple of the Moon Beneath seeks steady delvers to see a party of the faithful safely to Chollerous, Temple of Fury. Patience required. Pilgrims are not to be carried unless they ask.',pay:"Per temple, as is customary, and the Temple's gratitude",ask:'The Temple gate, before the second bell',d:'The pilgrim road'}]};
+function renderBoard(){const box=$('#brd');if(!box)return;const n=T.table.sess,st=T.table.board[n]||{},L=BOARD[n]||[],show=L.length&&!st.hidden;
+ box.innerHTML=`<div class="dhead"><h2>Mother Tallow's Board</h2><span class="tl">Session ${n}${gm&&L.length?` · ${st.hidden?'taken down: players see nothing':'pinned up: players can see this'}`:''}</span></div>
+ ${gm&&L.length?`<div class="ctl" style="margin:8px 0 14px"><button class="sm" data-bd="vis">${st.hidden?'Pin the board up':'Take the board down'}</button>${st.taken?'<button class="sm" data-bd="clear">Clear the taken job</button>':''}<span class="tl">Change the session in the Tracker's top bar.</span></div>`:''}
+ ${show||gm&&L.length?`<div class="notes">${L.map(x=>`<article class="note${st.taken===x.k?' taken':st.taken?' gone':''}${st.hidden?' dim':''}"><h3>${esc(x.h)}</h3><p>${esc(x.t)}</p><p><b>Pays:</b> ${esc(x.pay)}</p><p class="ask">${esc(x.ask)}</p>${st.taken===x.k?'<span class="stamp">Taken</span>':''}${gm?`<div class="ctl"><button class="sm${st.taken===x.k?' on':''}" data-bd="take" data-k="${x.k}">${st.taken===x.k?'Taken ✓':'Party took this'}</button><span class="tl">loads ${esc(x.d)}</span></div>`:''}</article>`).join('')}</div>`:`<p class="hint">Nothing pinned up right now.</p>`}`}
+document.addEventListener('click',e=>{const b=e.target.closest('#brd button');if(!b||!gm)return;const n=T.table.sess,L=BOARD[n]||[];
+ if(b.dataset.bd==='vis')return tTable(t=>{const st=t.board[n]=t.board[n]||{};st.hidden=!st.hidden;tNote(`Board ${st.hidden?'taken down':'pinned up'} for session ${n}`)});
+ if(b.dataset.bd==='clear')return tTable(t=>{if(t.board[n])t.board[n].taken=''});
+ if(b.dataset.bd==='take'){const x=L.find(y=>y.k===b.dataset.k);if(!x)return;const pr=PRESETS().find(y=>y.name===x.d);
+  return tTable(t=>{const st=t.board[n]=t.board[n]||{};st.taken=x.k;if(pr)t.delve={name:pr.name,route:pr.route,max:pr.max,cur:pr.max,conn:pr.conn,connDone:false,events:[]};tNote(`Job taken: ${x.h}${pr?` · delve loaded (${pr.max})`:''}`)})}});
 const WK={sch:{},loaded:false};
 function subWake(){if(!db||!gm)return;db.doc('gmref/wake').onSnapshot(sn=>{WK.loaded=true;const d=sn.exists?sn.data():{};WK.sch={};if(d&&d.sch)for(const k in d.sch)if(['landed','thwarted'].includes(d.sch[k]))WK.sch[k]=d.sch[k];if(S.tab==='trk')trkRefresh()},()=>{})}
 function wakePanel(){const w=T.table.wake,ro=!gm,ss=T.table.sess,held=ss<CLOSE_SESS;const next=[4,7,10].find(n=>w.scr<n);
@@ -308,7 +329,7 @@ function subTrk(){if(!db)return;subWake();
  db.collection('track').onSnapshot(sn=>{let ch=false;sn.docs.forEach(d=>{if(IDS.includes(d.id)&&d.exists&&!tBusy['track/'+d.id]){T.track[d.id]=tnorm(d.data());ch=true}});
    sn.docChanges().forEach(c=>{if(c.type==='removed'&&IDS.includes(c.doc.id)){T.track[c.doc.id]=tblank();ch=true}});if(ch)trkRefresh()},()=>{});
  db.doc('table/state').onSnapshot(sn=>{if(tBusy['table/state'])return;T.table=tbnorm(sn.exists?sn.data():null);trkRefresh()},()=>{})}
-function trkRefresh(){if(S.tab==='gm')renderGM();if(S.tab!=='trk')return;const a=document.activeElement;
+function trkRefresh(){if(S.tab==='gm')renderGM();if(S.tab==='brd')renderBoard();if(S.tab!=='trk')return;const a=document.activeElement;
  if(a&&$('#trk').contains(a)&&a.matches('input[type=text],input[type=number],input:not([type])')){tDeferred=true;return}renderTrk()}
 document.addEventListener('focusout',e=>{if(tDeferred&&$('#trk')?.contains(e.target))setTimeout(()=>{const a=document.activeElement;if(!(a&&$('#trk').contains(a)&&a.matches('input')))
  {tDeferred=false;renderTrk()}},0)});
@@ -321,7 +342,7 @@ async function tWrite(path,data,undoable=true){if(!db||!gm)return;const prev=pat
 // apply a change locally then persist
 function tChange(id,fn,undoable=true){if(!gm)return;const prev=JSON.parse(JSON.stringify(T.track[id]));fn(T.track[id]);renderTrk();if(S.tab==='gm')renderGM();
  pushUndo({path:'track/'+id,prev});tWrite('track/'+id,T.track[id],false)}
-function tTable(fn,undoable=true){if(!gm)return;const prev=JSON.parse(JSON.stringify(T.table));fn(T.table);renderTrk();if(undoable)pushUndo({path:'table/state',prev});tWrite('table/state',T.table,false)}
+function tTable(fn,undoable=true){if(!gm)return;const prev=JSON.parse(JSON.stringify(T.table));fn(T.table);renderTrk();if(S.tab==='brd')renderBoard();if(undoable)pushUndo({path:'table/state',prev});tWrite('table/state',T.table,false)}
 const tNote=m=>{T.table.log=[m,...(T.table.log||[])].slice(0,8)};
 
 function renderTrk(){const box=$('#trk');if(!box)return;const d=T.table.delve,done=d.max-d.cur,P=filled(),ro=gm?'':' disabled',L=T.table.log||[];
@@ -337,7 +358,7 @@ function renderTrk(){const box=$('#trk');if(!box)return;const d=T.table.delve,do
  ${P.length?`<div class="party">${P.map(x=>cardT(x.id,x.i)).join('')}</div>`:'<p class="hint">No delvers yet — characters from the Characters tab show up here automatically.</p>'}</section>
  <section class="band delve"><div class="dhead"><div><input class="bare dn" id="dn" value="${esc(d.name)}" aria-label="Delve name"${ro}><div><input class="bare sub" id="dr" value="${esc(d.route)}" aria-label="Route" style="width:min(100%,36em)"${ro}></div></div>
  <div style="text-align:right"><div class="big">${d.cur}<span class="sub" style="font-size:20px"> / ${d.max}</span></div><div class="tl">${d.cur<=0?'Arrived':'resistance left'}</div></div></div>
- ${gm?`<div class="ctl dsave"><label class="tl">Load delve <select id="dload"><option value="">Choose…</option><optgroup label="Campaign">${pre.map((x,i)=>`<option value="p${i}">${esc(x.name)} (${x.max})</option>`).join('')}</optgroup>${sv.length?`<optgroup label="Saved">${sv.map((x,i)=>`<option value="s${i}">${esc(x.name)} (${x.max})</option>`).join('')}</optgroup>`:''}</select></label>
+ ${gm?`<div class="ctl dsave"><label class="tl">Load delve <select id="dload"><option value="">Choose…</option>${presetOpts()}${sv.length?`<optgroup label="Saved">${sv.map((x,i)=>`<option value="s${i}">${esc(x.name)} (${x.max})</option>`).join('')}</optgroup>`:''}</select></label>
   <button class="sm" id="dsave" title="Save this delve's name, route, resistance and connection">Save delve</button><button class="sm" id="dnew">New delve</button>${sv.some(x=>x.name===d.name)?'<button class="sm" id="dforget">Forget saved</button>':''}</div>`:''}
  <div class="fig" id="lamps" role="img" aria-label="${done} of ${d.max} resistance cleared"><svg></svg></div>
  ${gm?`<div class="dgrid"><div class="ctl"><span class="tl">Success vs delve:</span>${DICE.map(n=>`<button class="sm" data-hit="${n}">−d${n}</button>`).join('')}
