@@ -67,3 +67,16 @@ The Firebase web config isn't a secret. The security rules are what protect the 
 ## Content note
 
 Ability, calling and rules text is summarised in our own words, with page numbers pointing to the books (p. = *Heart* core Delve Edition, W = *Ways & Means*). Deranged Scrawlings tables are not included; the GM pastes entries from their own copy, and they are stored only where the GM can read them. *Heart: The City Beneath* is by Grant Howitt and Christopher Taylor, published by Rowan, Rook and Decard. This is an unofficial fan tool.
+
+## One source, two copies
+
+This folder is the single source for both copies of the page.
+
+- **GitHub Pages** serves this folder as-is.
+- **claude.ai** needs one self-contained page. Run `python3 build.py` to write `dist/claude.html` (style, data and app inlined; `adapter.js` and `config.js` are left out because claude.ai supplies storage itself).
+
+Edit only `style.css`, `data.js` and `app.js`, then rebuild. `dist/` doesn't need to go in the GitHub repo.
+
+## Sessions and the Wakehouse
+
+The GM picks the current session from the dropdown in the tracker's top bar; players see the same number, and every change is logged. **End session** saves an editable recap, moves to the next session and adds +1 Scrutiny. Scrutiny is held at 9 until session 4 (`CLOSE_SESS` in `app.js`), so Closing Night can't land earlier.

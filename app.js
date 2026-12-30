@@ -119,6 +119,7 @@ function renderEditor(){const ed=$('#ed');const id=S.open;if(!id){ed.innerHTML=`
  const rel=owner&&(s.claimedBy||s.name||s.cls)?`<button class="sm" id="release" title="Clear claim">Release claim</button> <button class="sm danger" id="wipe">Clear slot</button>`:'';
  ed.innerHTML=`<article class="sheet" data-id="${id}">
  <div class="shead"><h2>Slot ${IDS.indexOf(id)+1}</h2><div class="sbtns"><button id="sheetbtn"${s.cls?'':' disabled'}>Character sheet</button>${rel}</div></div>${claimBar}
+ <div class="sumbar" id="sumbar" aria-live="polite"></div>
  <div class="grid g4">
   <label>Player<input data-f="player" value="${esc(s.player)}" maxlength="40"${dis}></label>
   <label>Character name<input data-f="name" value="${esc(s.name)}" maxlength="60"${dis}></label>
@@ -149,7 +150,9 @@ function beatRow(s,b,i,dis){const c=CLS[s.cls];const el=c?eligible(s,b.t,b.adv):
   ${g.choose?`<label>${g.choose==='prot'?'Resistance':g.choose==='skill'?'Skill':'Domain'}<select data-beat-ch="${i}"${dis}>${opt(g.from,b.ch,'Choose…')}</select></label>`:''}
   ${a?`<p class="advd" data-tip="ab|${esc(s.cls)}|${esc(a.n)}"><b>${esc(a.n)}</b> — ${esc(a.d||gline(g))} <span class="qi" tabindex="0">?</span></p>`:''}
   ${b.adv&&!dis?`<button class="sm" data-bank="${i}">Bank it &amp; start a new beat</button>`:''}</div>`:'';
- return `<div class="beatb${b.hit?' hit':''}"><div class="beat"><label class="hitck" title="Hit this beat"><input type="checkbox" data-beat-hit="${i}"${b.hit?' checked':''}${dis} aria-label="Beat ${i+1} hit"></label><select data-beat-t="${i}" aria-label="Beat ${i+1} size"${dis}>${['minor','major','zenith'].map(t=>`<option${t===b.t?' selected':''}>${t}</option>`).join('')}</select><input data-beat-x="${i}" value="${esc(b.x)}" placeholder="Beat ${i+1}" maxlength="200"${dis}></div>${pick}</div>`}
+ return `<div class="beatb${b.hit?' hit':''}"><div class="beat"><label class="hitck" title="Hit this beat"><input type="checkbox" data-beat-hit="${i}"${b.hit?' checked':''}${dis} aria-label="Beat ${i+1} hit"></label><select data-beat-t="${i}" aria-label="Beat ${i+1} size"${dis}>${['minor','major','zenith'].map(t=>`<option${t===b.t?' selected':''}>${t}</option>`).join('')}</select><input data-beat-x="${i}" value="${esc(b.x)}" placeholder="Beat ${i+1}: pick from the list or write your own" maxlength="200"${dis}></div>${bpick(s,b,i,dis)}${pick}</div>`}
+function bpick(s,b,i,dis){const L=D.beats&&D.beats[s.calling];if(!L)return s.calling?'':`<p class="tl bpk">Pick a calling to get its beat list.</p>`;const list=L[b.t]||[];
+ return `<label class="bpk tl">${esc(s.calling)} ${b.t} beats <span class="pg">${esc(L.p)}</span><select data-beat-pick="${i}"${dis}><option value="">Choose a ${b.t} beat…</option>${list.map(x=>`<option${x===b.x?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`}
 function classBlock(s,c,dis){const core=c.ab.filter(a=>a.t==='core'),mi=c.ab.filter(a=>a.t==='minor'),ma=c.ab.filter(a=>a.t==='major'),ze=c.ab.filter(a=>a.t==='zenith');
  const row=(a,kind,parent)=>{const on=kind==='major'?s.major===a.n:s.minors.includes(a.n);const g=a.g||{};const live=!parent||s.major===parent;
   const ch=g.choose?`<select class="chs" data-choice="${esc(a.n)}" aria-label="${esc(a.n)} choice"${on&&!dis?'':' disabled'}>${opt(g.from,s.choices[a.n],g.choose==='prot'?'resistance…':g.choose+'…')}</select>`:'';
@@ -165,6 +168,9 @@ function classBlock(s,c,dis){const core=c.ab.filter(a=>a.t==='core'),mi=c.ab.fil
   <h3 class="ze">Zenith abilities <span class="mut">— unlocked by a zenith beat, later</span></h3><ul class="ab zen">${ze.map(a=>`<li data-tip="ab|${esc(c.n)}|${esc(a.n)}"><span><b>${esc(a.n)}</b><small>${esc(a.d)}</small></span><span class="qi" tabindex="0">?</span></li>`).join('')}</ul></div>
  <div><h3>Minor abilities <span class="cnt" id="cnt-minor"></span></h3><ul class="ab">${mi.map(a=>row(a,'minor')).join('')}</ul></div></div></section>`}
 function renderSum(id){const s=S.slots[id],box=$('#sum');if(!box)return;const r=compute(s);
+ const sb=$('#sumbar');if(sb){const sk=Object.keys(r.src.sk),dm=Object.keys(r.src.dom),n=r.warn.length;
+  sb.innerHTML=`<span><b>Skills</b> ${sk.length?esc(sk.join(', ')):'—'}</span><span><b>Domains</b> ${dm.length?esc(dm.join(', ')):'—'}</span><span class="sbp">${RS.map(x=>`<i style="--c:var(--${x})" title="${x} protection">${r.prot[x]}${x[0]}</i>`).join('')}</span><a href="#sum" class="${n?'w':'ok'}">${n?`${n} to finish ▾`:'✓ Ready'}</a>`;
+  sb.querySelector('a').onclick=e=>{e.preventDefault();box.scrollIntoView({behavior:'smooth',block:'center'})}}
  const chips=(list,src)=>list.map(x=>{const n=(src[x]||[]).length;return `<span class="tg${n?' have':''}${n>1?' knack':''}" data-tip="def|${x}">${x}${n>1?' ✦':''}</span>`}).join('');
  box.innerHTML=`<div class="summary"><div><h3>Skills</h3><div class="tgs">${chips(SK,r.src.sk)}</div></div><div><h3>Domains</h3><div class="tgs">${chips(DO,r.src.dom)}</div></div>
  <div><h3>Protection</h3><div class="prot">${RS.map(x=>`<span style="--c:var(--${x})" data-tip="def|${x}"><b>${r.prot[x]}</b>${x}</span>`).join('')}</div></div></div>
@@ -191,6 +197,7 @@ function bindEditor(id){const ed=$('#ed'),s=()=>S.slots[id];
  ed.querySelectorAll('[data-bank]').forEach(el=>el.onclick=()=>{const o=s(),i=+el.dataset.bank,b=o.beats[i];o.adv.push({t:b.t,x:b.x,adv:b.adv,ch:b.ch});o.beats[i]={t:'minor',x:'',hit:false,adv:'',ch:''};save(id);renderEditor()});
  ed.querySelectorAll('[data-advx]').forEach(el=>el.onclick=()=>{s().adv.splice(+el.dataset.advx,1);save(id);renderEditor()});
  const sb=$('#sheetbtn');if(sb)sb.onclick=()=>openSheet(id);
+ ed.querySelectorAll('[data-beat-pick]').forEach(el=>el.addEventListener('change',()=>{if(!el.value)return;const b=s().beats[+el.dataset.beatPick];b.x=el.value;save(id);renderEditor()}));
  ed.querySelectorAll('[data-beat-x]').forEach(el=>el.addEventListener('input',()=>{s().beats[+el.dataset.beatX].x=el.value;save(id);renderSum(id)}));
  ed.querySelectorAll('[data-hvn]').forEach(el=>el.addEventListener('change',()=>{s().haven[el.dataset.hvn].n=el.value;save(id)}));
  ed.querySelectorAll('[data-hva]').forEach(el=>el.addEventListener('input',()=>{s().haven[el.dataset.hva].a=el.value;save(id)}));
@@ -209,20 +216,22 @@ function renderGM(){const g=$('#gmroll');if(!G2.edit&&$('#gmt')&&!$('#gmt').inne
  const beats=[];R.forEach(x=>x.s.beats.slice(0,2).forEach((b,k)=>{if(b.x&&b.x.trim())beats.push({who:x.s.name||'Slot '+(x.i+1),cl:x.s.calling,...b})}));
  const gapsSk=SK.filter(k=>!R.some(x=>x.r.src.sk[k])),gapsDo=DO.filter(k=>!R.some(x=>x.r.src.dom[k]));
  g.innerHTML=`<div class="gmtop"><h2>GM view</h2><div><button id="copy">Copy summary</button></div></div>
+ <nav class="jump tl">Jump to: <a href="#gj-beats">Beats</a> · <a href="#gj-haven">Haven</a> · <a href="#gj-ans">Calling answers</a>${T.table.recaps.length?' · <a href="#gj-rec">Recaps</a>':''} · <a href="#gmt">Tables &amp; reference</a></nav>
  <div class="party2">${R.map(x=>{const s=x.s;return `<div class="pcard"><h3>${esc(s.name||'Slot '+(x.i+1))}</h3><div class="sub">${esc([s.player,s.ancestry,s.calling,s.cls].filter(Boolean).join(' · '))}</div>
   <div class="mini">${RS.map(r=>`<span style="--c:var(--${r})" title="${r} protection"><b>${x.r.prot[r]}</b>${r[0]}</span>`).join('')}</div>${tTotal(T.track[x.id])||T.track[x.id].fallout.length?`<p class="sub">Stress ${tTotal(T.track[x.id])}${T.track[x.id].fallout.length?' · fallout: '+esc(T.track[x.id].fallout.map(f=>f.n).join(', ')):''}</p>`:''}
   <p class="ab2">${owned(s).map(o=>`<span data-tip="ab|${esc(s.cls)}|${esc(o.n)}">${esc(o.n)}${o.ch?' ('+esc(o.ch)+')':''}${o.src!=='start'?' ↑':''}</span>`).join(' · ')||'<span class="mut">No abilities picked</span>'}</p>
   ${s.equip?`<p class="sub">Gear: ${esc([CLS[s.cls]?.eq.get,s.equip,s.equip2,s.gear].filter(Boolean).join(' · '))}</p>`:''}
   ${x.r.warn.length?`<p class="w">${x.r.warn.length} item${x.r.warn.length>1?'s':''} unfinished</p>`:'<p class="ok">✓ ready</p>'}</div>`}).join('')}</div>
- <div class="grid g2"><div><h3>Beats in play</h3>${beats.length?`<ul class="beats">${beats.map(b=>`<li><span class="bt ${b.t}">${b.t}</span><span><b>${esc(b.who)}</b> <span class="mut">${esc(b.cl)}</span><br>${esc(b.x)}${b.hit?` <span class="hitm">✓ hit${b.adv?' → '+esc(b.adv):' — advance not picked'}</span>`:''}</span></li>`).join('')}</ul>`:'<p class="hint">No beats written yet.</p>'}
+ <div class="grid g2"><div><h3 id="gj-beats">Beats in play</h3>${beats.length?`<ul class="beats">${beats.map(b=>`<li><span class="bt ${b.t}">${b.t}</span><span><b>${esc(b.who)}</b> <span class="mut">${esc(b.cl)}</span><br>${esc(b.x)}${b.hit?` <span class="hitm">✓ hit${b.adv?' → '+esc(b.adv):' — advance not picked'}</span>`:''}</span></li>`).join('')}</ul>`:'<p class="hint">No beats written yet.</p>'}
   <h3>Party gaps</h3><ul class="chk">${gapsSk.length?`<li class="w">No one has: ${gapsSk.join(', ')}</li>`:''}${gapsDo.length?`<li class="n">Domains no one has: ${gapsDo.join(', ')} — handy as threatening landmarks.</li>`:''}${R.every(x=>!x.r.prot.Mind)?'<li class="w">No one has Mind protection.</li>':''}
   <li class="n">Starting domains to seed on the map: ${[...new Set(P.map(x=>CLS[x.s.cls]?.domain).filter(Boolean))].join(', ')||'—'}</li></ul></div>
   <div><h3>Skills</h3>${cov(SK,'sk')}<h3>Domains</h3>${cov(DO,'dom')}<p class="hint">● has it · ✦ knack (has it twice)</p></div></div>
- <h3>Derelictus &amp; the Wakehouse <span class="pg">haven questions</span></h3>${havenGM(R)}
- <h3>Calling answers &amp; connections</h3><div class="answers">${R.map(x=>{const cl=CALL[x.s.calling];const qs=cl?cl.q.map((q,i)=>x.s.answers[i]?`<dt>${esc(q)}</dt><dd>${esc(x.s.answers[i])}</dd>`:'').join(''):'';
-  return `<div><h4>${esc(x.s.name||'Slot '+(x.i+1))}</h4>${qs||x.s.bonds?`<dl>${qs}${x.s.bonds?`<dt>Connections</dt><dd>${esc(x.s.bonds)}</dd>`:''}</dl>`:'<p class="hint">Nothing yet.</p>'}</div>`}).join('')}</div>`;
+ <h3 id="gj-haven">Derelictus &amp; the Wakehouse <span class="pg">haven questions</span></h3>${havenGM(R)}
+ <h3 id="gj-ans">Calling answers &amp; connections</h3><div class="answers">${R.map(x=>{const cl=CALL[x.s.calling];const qs=cl?cl.q.map((q,i)=>x.s.answers[i]?`<dt>${esc(q)}</dt><dd>${esc(x.s.answers[i])}</dd>`:'').join(''):'';
+  return `<div><h4>${esc(x.s.name||'Slot '+(x.i+1))}</h4>${qs||x.s.bonds?`<dl>${qs}${x.s.bonds?`<dt>Connections</dt><dd>${esc(x.s.bonds)}</dd>`:''}</dl>`:'<p class="hint">Nothing yet.</p>'}</div>`}).join('')}</div>
+ ${T.table.recaps.length?`<h3 id="gj-rec">Session recaps</h3>${T.table.recaps.map(r=>`<pre class="recap">${esc(r)}</pre>`).join('')}`:''}`;
  $('#copy').onclick=async()=>{const t=mdSummary(R);try{await navigator.clipboard.writeText(t);$('#copy').textContent='Copied ✓'}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');$('#copy').textContent='Copied ✓'}catch(_){}ta.remove()}setTimeout(()=>{const b=$('#copy');if(b)b.textContent='Copy summary'},2000)}}
-function havenGM(R){const col=(k,l)=>{const rows=R.filter(x=>x.s.haven[k].a.trim());return `<div><h4>${l}</h4>${rows.length?`<dl>${rows.map(x=>`<dt>${esc(x.s.name||'Slot '+(x.i+1))}${x.s.haven[k].n?' · #'+esc(x.s.haven[k].n):''}</dt><dd>${esc(x.s.haven[k].a)}</dd>`).join('')}</dl>`:'<p class="hint">Nothing yet.</p>'}</div>`};
+function havenGM(R){const col=(k,l)=>{const rows=R.filter(x=>x.s.haven[k].a.trim());const cnt={};rows.forEach(x=>{const n=x.s.haven[k].n;if(n)cnt[n]=(cnt[n]||0)+1});return `<div><h4>${l}</h4>${rows.length?`<dl>${rows.map(x=>`<dt>${esc(x.s.name||'Slot '+(x.i+1))}${x.s.haven[k].n?' · #'+esc(x.s.haven[k].n):''}${cnt[x.s.haven[k].n]>1?' <span class="dup">same question as another player</span>':''}</dt><dd>${esc(x.s.haven[k].a)}</dd>`).join('')}</dl>`:'<p class="hint">Nothing yet.</p>'}</div>`};
  return `<div class="answers hv2">${col('people','People')}${col('place','Places')}</div><p class="hint">After Session 0, file people in <code>npcs/</code> and places in <code>world/locations/derelictus.md</code>.</p>`}
 function mdSummary(R){let o='# Below the Glass — party\n\n';R.forEach(x=>{const s=x.s;o+=`## ${s.name||'Slot '+(x.i+1)} (${s.player||'?'})\n${[s.ancestry,s.calling,s.cls].filter(Boolean).join(' · ')}\n`;
  o+=`- Skills: ${Object.keys(x.r.src.sk).join(', ')}\n- Domains: ${Object.keys(x.r.src.dom).join(', ')}\n- Protection: ${RS.map(r=>r+' '+x.r.prot[r]).join(', ')}\n- Abilities: ${owned(s).map(o=>o.n+(o.ch?' ('+o.ch+')':'')+(o.src!=='start'?' [advance]':'')).join(', ')}\n- Gear: ${[CLS[s.cls]?.eq.get,s.equip,s.equip2,s.gear].filter(Boolean).join('; ')}\n`;
@@ -257,10 +266,12 @@ const DICE=[4,6,8,10,12];
 const FALL={Minor:{Blood:'Battered,Bleeding,Disarmed,Furious,Limping,Ringing Head,Shattered,Spitting Teeth,Tired,Winded',Mind:'Clouded,Creepy,Collateral Magic,Fascination,Figment,Shaken,Take the Edge Off,Vulnerable,Weird',Echo:'Buboes,Conduit,Deja Vu,Exodus,Follower,Glitch,Hex-Eye,The Ravening Call,Strange Appetite,Siren Song',Fortune:'Broken,Collateral,Foreboding,The Hard Way,In Trouble,Long Way Round,Separated,Word of Mouth,Unlucky',Supplies:'Broken,Damaged,Darkness,Debtor,Empty,Half Rations,Out of Ammo,Shattered,Used Up'},Major:{Blood:'Arterial Wound,Blinded,Broken Arm,Broken Leg,Critical Injury,Downed,Exhausted',Mind:'Aetheric Resonance,Addict,Delusion,Despair,Memory Holes,Phantasm,Scarred,Unsettling',Echo:'Blooded,Cult,Dark Cravings,Eyes,The Life Not Lived,Meat,Mirage,The Ravening Beast,Reconfigured Physiology,Vanished',Fortune:'Crisis,Destroyed,Exiled,Grievance,Hell For Weather,Lost Map,Lost Property,No Way Out,Reputation,The Road Less Travelled,Unwilling Leader',Supplies:'In The Dark,Lost Property,No Rations,Services Rendered,Sold,Spoiled'}};
 const z0=()=>Object.fromEntries(RS.map(r=>[r,0]));
 const tblank=()=>({stress:z0(),adj:z0(),fallout:[],hit:[false,false]});
-const TBL0=()=>({die:4,log:[],wake:{scr:0,str:0},delve:{name:"The Lamplighters' Cut",route:'Derelictus → Grip Station',max:12,cur:12,conn:'Relight all the marker lamps',connDone:false,events:[]}});
-const T={table:TBL0(),track:{},tblVer:false,undo:null};IDS.forEach(i=>T.track[i]=tblank());
+const TBL0=()=>({die:4,log:[],sess:0,minus:-1,saved:[],recaps:[],wake:{scr:0,str:0},delve:{name:"The Lamplighters' Cut",route:'Derelictus → Grip Station',max:12,cur:12,conn:'Relight all the marker lamps',connDone:false,events:[]}});
+const T={table:TBL0(),track:{},tblVer:false,undo:[]};const pushUndo=u=>{T.undo.push(u);if(T.undo.length>15)T.undo.shift()};IDS.forEach(i=>T.track[i]=tblank());
 const tnorm=d=>{const b=tblank();d=d||{};if(d.stress)RS.forEach(r=>b.stress[r]=+d.stress[r]||0);if(d.adj)RS.forEach(r=>b.adj[r]=+d.adj[r]||0);if(Array.isArray(d.fallout))b.fallout=d.fallout.map(f=>({n:String(f.n||''),sev:f.sev==='Major'?'Major':'Minor',r:RS.includes(f.r)?f.r:'Blood'}));if(Array.isArray(d.hit))b.hit=[!!d.hit[0],!!d.hit[1]];return b};
-const tbnorm=d=>{const b=TBL0();if(!d)return b;if(d.wake){b.wake.scr=Math.max(0,Math.min(10,+d.wake.scr||0));b.wake.str=Math.max(0,Math.min(3,+d.wake.str||0))}b.die=DICE.includes(+d.die)?+d.die:4;b.log=Array.isArray(d.log)?d.log.slice(0,8).map(String):[];const v=d.delve||{};
+const tbnorm=d=>{const b=TBL0();if(!d)return b;if(d.wake){b.wake.scr=Math.max(0,Math.min(10,+d.wake.scr||0));b.wake.str=Math.max(0,Math.min(3,+d.wake.str||0))}b.die=DICE.includes(+d.die)?+d.die:4;b.sess=Math.max(0,Math.min(99,Math.floor(+d.sess||0)));b.minus=Number.isFinite(+d.minus)?+d.minus:-1;
+ b.saved=Array.isArray(d.saved)?d.saved.slice(0,30).map(x=>({name:String(x&&x.name||'Untitled delve'),route:String(x&&x.route||''),max:Math.max(1,Math.min(60,+(x&&x.max)||12)),conn:String(x&&x.conn||'')})):[];
+ b.recaps=Array.isArray(d.recaps)?d.recaps.slice(0,12).map(String):[];b.log=Array.isArray(d.log)?d.log.slice(0,8).map(String):[];const v=d.delve||{};
  Object.assign(b.delve,{name:String(v.name??b.delve.name),route:String(v.route??''),max:Math.max(1,+v.max||12),cur:Math.max(0,+(v.cur??v.max??12)),conn:String(v.conn??''),connDone:!!v.connDone,events:Array.isArray(v.events)?v.events.map(e=>({t:String(e.t||''),d:!!e.d})):[]});return b};
 const rollD=n=>1+Math.floor(Math.random()*n);
 const tTotal=t=>RS.reduce((a,r)=>a+(+t.stress[r]||0),0);
@@ -269,14 +280,26 @@ let tDeferred=false,lastRoll=null;
 
 const SCHEMES=[['broadsheet','Minor','The broadsheet','Word of Mouth'],['picket','Minor','The picket','In Trouble'],['informant','Minor','The informant (Little Horn)','Collateral'],['inquiry','Major','The inquiry','Reputation'],['raid','Major','The raid','Grievance'],['order','Zenith','The order (warn a session early)','']];
 const SCR_AT={4:'Minor scheme lands',7:'Major scheme lands · Board inquiry',10:'Closing Night'};
+const CLOSE_SESS=4; // Closing Night can't come before this session
+const scrCap=sess=>sess<CLOSE_SESS?9:10;
+const PRESETS=()=>{const f=filled().length>=5;return [
+ {name:"The Lamplighters' Cut",route:'s01 · Derelictus → Grip Station',max:f?14:12,conn:'Relight all the marker lamps'},
+ {name:'To Last Orders',route:'s02 · Derelictus → Grip Station → the Vermissian (start at Grip over a lit Cut: 5/6)',max:f?9:8,conn:''},
+ {name:'The gnawed cellar',route:"s02 · Last Orders → the Rat-King's Court, via the Labyrinth pocket",max:f?13:11,conn:'Broker a peace with the Rat-King'},
+ {name:'The Redcap run',route:'s03 Job A · Redcap Grove → Grip Station by the Vermissian',max:f?12:10,conn:''},
+ {name:'The Hang Station egg',route:'s03 Job B · Derelictus → Hang Station by the Pulse line',max:f?14:12,conn:''},
+ {name:'The egg heist',route:'s03 Job B · the flooded nest under the lowest platform',max:6,conn:''},
+ {name:'The pilgrim road',route:'s03 Job C · the Temple of the Moon Beneath → Chollerous',max:f?11:9,conn:''},
+ {name:'The Uncharted Line',route:'Tier 0–1 · quarantined by the Office of Closure and Mitigation',max:8,conn:''}]};
 const WK={sch:{},loaded:false};
 function subWake(){if(!db||!gm)return;db.doc('gmref/wake').onSnapshot(sn=>{WK.loaded=true;const d=sn.exists?sn.data():{};WK.sch={};if(d&&d.sch)for(const k in d.sch)if(['landed','thwarted'].includes(d.sch[k]))WK.sch[k]=d.sch[k];if(S.tab==='trk')trkRefresh()},()=>{})}
-function wakePanel(){const w=T.table.wake,ro=!gm;const next=[4,7,10].find(n=>w.scr<n);
- const boxes=Array.from({length:10},(_,i)=>{const n=i+1;return `<span class="sbx${n<=w.scr?' on':''}${SCR_AT[n]?' mk':''}" title="${SCR_AT[n]||''}">${SCR_AT[n]?n:''}</span>`}).join('');
- return `<section class="band wake"><div class="dhead"><h2>The Wakehouse</h2><span class="tl">Arc: Scrutiny closes the house at 10 · see the arc file</span></div>
+function wakePanel(){const w=T.table.wake,ro=!gm,ss=T.table.sess,held=ss<CLOSE_SESS;const next=[4,7,10].find(n=>w.scr<n);
+ const boxes=Array.from({length:10},(_,i)=>{const n=i+1;const lock=n===10&&held;return `<span class="sbx${n<=w.scr?' on':''}${SCR_AT[n]?' mk':''}${lock?' lock':''}" title="${lock?`Locked until session ${CLOSE_SESS}`:n===9?"Hobb's warning":SCR_AT[n]||''}">${lock?'🔒':SCR_AT[n]?n:''}</span>`}).join('');
+ const status=w.scr>=10?'<b class="red">Closing Night.</b> The Board orders the house shut by the next bell.':held&&w.scr>=9?`<b class="red">Held at 9.</b> Hobb has tipped Tallow off: the order is coming, but it can't come down before session ${CLOSE_SESS}.`:`Next: <b>${esc(SCR_AT[next])}</b> at ${next}.${held&&next===10?` Can't reach 10 before session ${CLOSE_SESS}.`:''}`;
+ return `<section class="band wake"><div class="dhead"><h2>The Wakehouse</h2><span class="tl">Session ${ss} · Closing Night no earlier than session ${CLOSE_SESS}</span></div>
  <div class="wgrid"><div><div class="wl"><b>Scrutiny</b> <span class="big2">${w.scr}</span><span class="tl">/ 10</span>${gm?`<button class="sm" data-wk="scr-1" aria-label="Scrutiny minus 1">−</button><button class="sm" data-wk="scr+1" aria-label="Scrutiny plus 1">+</button>`:''}</div>
   <div class="sbar" role="img" aria-label="Scrutiny ${w.scr} of 10">${boxes}</div>
-  <p class="tl" style="margin:6px 0 0">${w.scr>=10?'<b class="red">Closing Night.</b> The Board orders the house shut by the next bell.':`Next: <b>${esc(SCR_AT[next])}</b> at ${next}.`} +1 between sessions, +1 per public rule break, fame or landed scheme · −1 max per session.</p></div>
+  <p class="tl" style="margin:6px 0 0">${status} +1 at each End session, +1 per public rule break, fame or landed scheme · −1 max per session${T.table.minus===ss?' (used this session)':''}.</p></div>
  <div><div class="wl"><b>Strikes</b> <span class="big2">${w.str}</span><span class="tl">/ 3</span>${gm?`<button class="sm" data-wk="str-1" aria-label="Strikes minus 1">−</button><button class="sm" data-wk="str+1" aria-label="Strikes plus 1">+</button>`:''}</div>
   <div class="stk">${[1,2,3].map(n=>`<span class="sbx big${n<=w.str?' on':''}"></span>`).join('')}</div>
   <p class="tl" style="margin:6px 0 0">${w.str>=3?`<b class="red">Out for a week.</b> Tallow's doctor, priest, fence and fixer won't answer until she gets an apology she believes.${gm?' <button class="sm" data-wk="apology">Apology accepted</button>':''}`:'Shared by the party. Three strikes and Tallow sends you away for a week.'}</p></div>
@@ -292,39 +315,44 @@ document.addEventListener('focusout',e=>{if(tDeferred&&$('#trk')?.contains(e.tar
 
 const tBusy={};
 async function tWrite(path,data,undoable=true){if(!db||!gm)return;const prev=path==='table/state'?JSON.parse(JSON.stringify(T.table)):JSON.parse(JSON.stringify(T.track[path.split('/')[1]]));
- if(undoable)T.undo={path,prev};tBusy[path]=(tBusy[path]||0)+1;
+ if(undoable)pushUndo({path,prev});tBusy[path]=(tBusy[path]||0)+1;
  try{await db.doc(path).set(JSON.parse(JSON.stringify(data)));conn('Saved',true)}catch(e){if(e&&e.code==='invalid_argument'){gm=false;conn('Tracker is GM-only',false);renderTrk()}else conn('Not saved — try again',false)}
  finally{tBusy[path]--;if(!tBusy[path])delete tBusy[path]}}
 // apply a change locally then persist
 function tChange(id,fn,undoable=true){if(!gm)return;const prev=JSON.parse(JSON.stringify(T.track[id]));fn(T.track[id]);renderTrk();if(S.tab==='gm')renderGM();
- T.undo={path:'track/'+id,prev};tWrite('track/'+id,T.track[id],false)}
-function tTable(fn,undoable=true){if(!gm)return;const prev=JSON.parse(JSON.stringify(T.table));fn(T.table);renderTrk();if(undoable)T.undo={path:'table/state',prev};tWrite('table/state',T.table,false)}
+ pushUndo({path:'track/'+id,prev});tWrite('track/'+id,T.track[id],false)}
+function tTable(fn,undoable=true){if(!gm)return;const prev=JSON.parse(JSON.stringify(T.table));fn(T.table);renderTrk();if(undoable)pushUndo({path:'table/state',prev});tWrite('table/state',T.table,false)}
 const tNote=m=>{T.table.log=[m,...(T.table.log||[])].slice(0,8)};
 
-function renderTrk(){const box=$('#trk');if(!box)return;const d=T.table.delve,done=d.max-d.cur,P=filled(),ro=gm?'':' disabled';
+function renderTrk(){const box=$('#trk');if(!box)return;const d=T.table.delve,done=d.max-d.cur,P=filled(),ro=gm?'':' disabled',L=T.table.log||[];
  const opts=(v)=>DICE.map(x=>`<option value="${x}"${x==v?' selected':''}>d${x}</option>`).join('');
+ const pre=PRESETS(),sv=T.table.saved;
  box.innerHTML=`
  <div class="band tbar"><div class="roller" aria-label="Dice pool roller"><span class="tl">Pool</span><select id="pool">${[1,2,3,4,5,6].map(n=>`<option${n==(lastRoll?.n||3)?' selected':''}>${n}</option>`).join('')}</select>
  <select id="diff" aria-label="Difficulty">${['Standard','Risky','Dangerous'].map((x,i)=>`<option value="${i}"${i==(lastRoll?.k||0)?' selected':''}>${x}</option>`).join('')}</select>
  <button class="pri" id="rollp">Roll d10s</button><div class="dice" id="dice">${lastRoll?lastRoll.html:''}</div><span class="out" id="out">${lastRoll?esc(lastRoll.o):''}</span></div>
- ${gm?'':'<span class="pill">View only — the GM runs the tracker</span>'}</div>
- <section class="band delve"><div class="dhead"><div><input class="bare dn" id="dn" value="${esc(d.name)}" aria-label="Delve name"${ro}><div><input class="bare sub" id="dr" value="${esc(d.route)}" aria-label="Route" style="width:min(100%,24em)"${ro}></div></div>
+ <div class="sess">${gm?`<label class="tl">Session <select id="sesspick" aria-label="Current session">${Array.from({length:Math.max(21,T.table.sess+6)},(_,n)=>`<option value="${n}"${n===T.table.sess?' selected':''}>${n}${n===CLOSE_SESS?' · Closing Night possible':''}</option>`).join('')}</select></label>`:`<span class="pill">Session ${T.table.sess}</span>`}${gm?`<button id="undo"${T.undo.length?'':' disabled'}>Undo${T.undo.length>1?' ('+T.undo.length+')':''}</button><button class="pri" id="endsess">End session</button>`:'<span class="pill">View only — the GM runs the tracker</span>'}</div>
+ <div class="rlog" aria-live="polite"><span class="tl">Recent rolls</span>${L.length?L.slice(0,3).map(x=>`<div>${esc(x)}</div>`).join('')+(L.length>3?`<details><summary class="tl">${L.length-3} more</summary>${L.slice(3).map(x=>`<div>${esc(x)}</div>`).join('')}</details>`:''):'<div class="mut">Nothing rolled yet</div>'}</div></div>
+ <section class="band"><div class="dhead" style="margin-bottom:12px"><h2>The delvers</h2>${gm?`<div class="ctl"><span class="tl">Stress die</span><select id="sdie">${opts(T.table.die)}</select></div>`:''}</div>
+ ${P.length?`<div class="party">${P.map(x=>cardT(x.id,x.i)).join('')}</div>`:'<p class="hint">No delvers yet — characters from the Characters tab show up here automatically.</p>'}</section>
+ <section class="band delve"><div class="dhead"><div><input class="bare dn" id="dn" value="${esc(d.name)}" aria-label="Delve name"${ro}><div><input class="bare sub" id="dr" value="${esc(d.route)}" aria-label="Route" style="width:min(100%,36em)"${ro}></div></div>
  <div style="text-align:right"><div class="big">${d.cur}<span class="sub" style="font-size:20px"> / ${d.max}</span></div><div class="tl">${d.cur<=0?'Arrived':'resistance left'}</div></div></div>
+ ${gm?`<div class="ctl dsave"><label class="tl">Load delve <select id="dload"><option value="">Choose…</option><optgroup label="Campaign">${pre.map((x,i)=>`<option value="p${i}">${esc(x.name)} (${x.max})</option>`).join('')}</optgroup>${sv.length?`<optgroup label="Saved">${sv.map((x,i)=>`<option value="s${i}">${esc(x.name)} (${x.max})</option>`).join('')}</optgroup>`:''}</select></label>
+  <button class="sm" id="dsave" title="Save this delve's name, route, resistance and connection">Save delve</button><button class="sm" id="dnew">New delve</button>${sv.some(x=>x.name===d.name)?'<button class="sm" id="dforget">Forget saved</button>':''}</div>`:''}
  <div class="fig" id="lamps" role="img" aria-label="${done} of ${d.max} resistance cleared"><svg></svg></div>
  ${gm?`<div class="dgrid"><div class="ctl"><span class="tl">Success vs delve:</span>${DICE.map(n=>`<button class="sm" data-hit="${n}">−d${n}</button>`).join('')}
  <span class="tl">Boon / bane</span><select id="bbd" aria-label="Boon or bane die">${opts(6)}</select><button class="sm" id="boon">Boon −</button><button class="sm" id="bane">Bane +</button>
- <span class="tl">Max</span><input id="dmax" type="number" min="1" max="60" value="${d.max}" style="width:5em" aria-label="Starting resistance"><button class="sm" id="dreset">Reset</button>
- <span class="tl">Suggested: ${P.length>=5?14:12} (4 delvers 12, 5 delvers 14)</span></div>`:'<div class="dgrid"><div></div>'}
+ <span class="tl">Max</span><input id="dmax" type="number" min="1" max="60" value="${d.max}" style="width:5em" aria-label="Starting resistance"><button class="sm" id="dreset">Reset</button></div>`:'<div class="dgrid"><div></div>'}
  <div><ul class="ev">${d.events.map((e,i)=>`<li><input type="checkbox" data-ev="${i}"${e.d?' checked':''} aria-label="Event done"${ro}><input type="text" class="bare" data-evt="${i}" value="${esc(e.t)}" aria-label="Event"${ro}>${gm?`<button class="sm" data-evx="${i}" aria-label="Remove event">×</button>`:''}</li>`).join('')}</ul>
  <div class="ctl">${gm?'<button class="sm" id="evadd">+ Event</button>':''}<label class="tl cl"><input type="checkbox" id="cd"${d.connDone?' checked':''}${ro}> Connection:</label><input class="bare" id="cn" value="${esc(d.conn)}" style="flex:1" aria-label="Connection goal"${ro}></div></div></div></section>
  ${wakePanel()}
- <section class="band"><div class="dhead" style="margin-bottom:12px"><h2>The delvers</h2>${gm?`<div class="ctl"><span class="tl">Stress die</span><select id="sdie">${opts(T.table.die)}</select><button id="undo"${T.undo?'':' disabled'}>Undo</button></div>`:''}</div>
- ${P.length?`<div class="party">${P.map(x=>cardT(x.id,x.i)).join('')}</div>`:'<p class="hint">No delvers yet — characters from the Characters tab show up here automatically.</p>'}</section>
- <div class="band tfoot"><div style="flex-basis:100%"><div class="tl">Recent rolls</div>${T.table.log.length?T.table.log.map(x=>`<div>${esc(x)}</div>`).join(''):'<div class="mut">Nothing rolled yet</div>'}</div><span>Fallout: d12 ≤ total stress. 1–6 Minor clears that resistance; 7–12 Major clears all (core p.78).</span><span>Protection comes from the character sheet; adjust it here for gear or effects.</span></div>`;
+ ${gm&&T.table.recaps.length?`<section class="band"><details><summary><b>Session recaps</b> <span class="tl">${T.table.recaps.length} saved</span></summary>${T.table.recaps.map(r=>`<pre class="recap">${esc(r)}</pre>`).join('')}</details></section>`:''}
+ <div class="band tfoot"><span>Fallout: d12 ≤ total stress. 1–6 Minor clears that resistance; 7–12 Major clears all (core p.78).</span><span>Protection comes from the character sheet; adjust it here for gear or effects.</span></div>`;
  drawLamps()}
 function cardT(id,i){const s=S.slots[id],t=T.track[id],tot=tTotal(t),pr=protOf(id),ro=gm?'':' disabled';
  return `<article class="pc${tot>=8?' warn':''}" data-slot="${id}"><div class="pch"><div><div class="pcn">${esc(s.name||'Slot '+(i+1))}</div><div class="sub">${esc([s.player,s.calling,s.cls].filter(Boolean).join(' · '))}</div></div>
  <div class="tot"><b>${tot}</b><small>stress · ${Math.round(Math.min(tot,12)/12*100)}% fallout</small></div></div>
+ ${owned(s).length?`<p class="ab2 tab2">${owned(s).map(o=>`<span data-tip="ab|${esc(s.cls)}|${esc(o.n)}" tabindex="0">${esc(o.n)}${o.ch?' ('+esc(o.ch)+')':''}</span>`).join(' · ')}</p>`:''}
  <div class="res">${RS.map(r=>{const v=+t.stress[r]||0,p=pr[r];return `<div class="rcell"><span class="rn" style="color:var(--${r})" data-tip="def|${r}">${r}${p?` <i>P${p}</i>`:''}</span><div class="bar"><span style="width:${Math.min(v,12)/12*100}%;background:var(--${r})"></span></div></div>
  <div class="rb">${gm?`<button class="sm" data-adj="-1" data-r="${r}" aria-label="${r} minus 1">−</button>`:''}<output>${v}</output>${gm?`<button class="sm" data-adj="1" data-r="${r}" aria-label="${r} plus 1">+</button><button class="sm" data-mark="${r}" title="Roll stress die, apply protection, check fallout">Mark</button><button class="sm" data-heal="${r}" title="Haunt or Mend: remove a roll of the stress die">Heal</button>`:''}</div>`}).join('')}</div>
  <div><div class="tl">Fallout</div><div class="fo">${t.fallout.length?t.fallout.map((f,k)=>`<span class="tag ${f.sev}" data-tip="fo|${f.sev}|${esc(f.r)}|${esc(f.n)}" tabindex="0">${esc(f.n)} <span class="tl">${f.sev[0]} · ${esc(f.r)}</span>${gm?`<button data-fx="${k}" aria-label="Remove ${esc(f.n)}">×</button>`:''}</span>`).join(''):'<span class="tl">None yet</span>'}${gm?'<button class="sm" data-fadd="1">+ Fallout</button>':''}</div></div>
@@ -364,9 +392,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('#trk button');if
  if(b.id==='rollp'){const n=+$('#pool').value,k=+$('#diff').value;const ds=Array.from({length:n},()=>rollD(10));const sorted=[...ds].sort((a,c)=>c-a);let keep=sorted.slice(k),zero=false;if(!keep.length){zero=true;keep=[rollD(10)]}
   const hi=Math.max(...keep),dropped=sorted.slice(0,Math.min(k,n));const o=zero?(hi===10?'Success at a cost':hi===1?'Critical failure':'Failure'):hi===10?'Critical success':hi>=8?'Success':hi>=6?'Success at a cost':hi>=2?'Failure':'Critical failure';
   let used=[...dropped];const html=(zero?keep:ds).map(v=>{const i=used.indexOf(v);if(!zero&&i>-1){used.splice(i,1);return `<span class="d x">${v}</span>`}return `<span class="d${v===hi?' hi':''}">${v}</span>`}).join('')+(zero?'<span class="tl">pool emptied: 1d10</span>':'');
-  lastRoll={n,k,html,o};$('#dice').innerHTML=html;$('#out').textContent=o;return}
+  lastRoll={n,k,html,o};$('#dice').innerHTML=html;$('#out').textContent=o;if(gm&&db)tTable(t=>tNote(`Rolled ${n}d10 ${['Standard','Risky','Dangerous'][k]}: ${(zero?keep:ds).join(' ')} → ${o}`),false);return}
  if(!gm)return;
- if(b.dataset.wk){const a=b.dataset.wk;tTable(t=>{const w=t.wake;if(a==='scr+1')w.scr=Math.min(10,w.scr+1);if(a==='scr-1')w.scr=Math.max(0,w.scr-1);if(a==='str+1')w.str=Math.min(3,w.str+1);if(a==='str-1')w.str=Math.max(0,w.str-1);if(a==='apology')w.str=0;
+ if(b.dataset.wk){const a=b.dataset.wk;tTable(t=>{const w=t.wake;const cap=scrCap(t.sess),was=w.scr;if(a==='scr+1')w.scr=Math.min(cap,w.scr+1);if(a==='scr-1'){w.scr=Math.max(0,w.scr-1);t.minus=t.sess}if(a==='scr+1'&&w.scr===was){tNote(`Scrutiny held at ${w.scr}: no closing before session ${CLOSE_SESS}`);return}if(a==='str+1')w.str=Math.min(3,w.str+1);if(a==='str-1')w.str=Math.max(0,w.str-1);if(a==='apology')w.str=0;
    tNote(a==='apology'?'Wakehouse: apology accepted, strikes reset':a.startsWith('scr')?`Wakehouse Scrutiny ${w.scr}/10${SCR_AT[w.scr]&&a==='scr+1'?' — '+SCR_AT[w.scr]:''}`:`Wakehouse strikes ${w.str}/3`)});return}
  if(b.dataset.sch){const k=b.dataset.sch,st=b.dataset.st;WK.sch[k]=WK.sch[k]===st?undefined:st;if(!WK.sch[k])delete WK.sch[k];renderTrk();
    const sc=SCHEMES.find(x=>x[0]===k);if(WK.sch[k])tTable(t=>tNote(`Scheme ${WK.sch[k]}: ${sc[2]}`),false);
@@ -374,9 +402,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('#trk button');if
  if(b.dataset.hit){const v=rollD(+b.dataset.hit);tTable(t=>{t.delve.cur=Math.max(0,t.delve.cur-v);tNote(`Delve −${v} (d${b.dataset.hit})`)});return}
  if(b.id==='boon'||b.id==='bane'){const v=rollD(+$('#bbd').value);tTable(t=>{t.delve.cur=Math.max(0,b.id==='boon'?t.delve.cur-v:t.delve.cur+v);tNote(`${b.id==='boon'?'Boon −':'Bane +'}${v} on the delve`)});return}
  if(b.id==='dreset'){const m=Math.max(1,+$('#dmax').value||12);tTable(t=>{t.delve.max=m;t.delve.cur=m;t.delve.events.forEach(x=>x.d=false);t.delve.connDone=false});return}
+ if(b.id==='endsess'){endSession();return}
+ if(b.id==='dsave'){tTable(t=>{const x={name:d.name||'Untitled delve',route:d.route,max:d.max,conn:d.conn};const i=t.saved.findIndex(y=>y.name===x.name);if(i>-1)t.saved[i]=x;else t.saved.push(x);tNote(`Saved delve: ${x.name}`)},false);return}
+ if(b.id==='dforget'){tTable(t=>{t.saved=t.saved.filter(y=>y.name!==d.name)});return}
+ if(b.id==='dnew'){tTable(t=>{t.delve={name:'New delve',route:'',max:12,cur:12,conn:'',connDone:false,events:[]}});return}
  if(b.id==='evadd'){tTable(t=>t.delve.events.push({t:'New problem',d:false}));return}
  if(b.dataset.evx){tTable(t=>t.delve.events.splice(+b.dataset.evx,1));return}
- if(b.id==='undo'&&T.undo){const u=T.undo;T.undo=null;if(u.path==='table/state')T.table=u.prev;else T.track[u.path.split('/')[1]]=u.prev;renderTrk();tWrite(u.path,u.prev,false);return}
+ if(b.id==='undo'&&T.undo.length){const u=T.undo.pop();if(u.path==='table/state')T.table=u.prev;else T.track[u.path.split('/')[1]]=u.prev;renderTrk();tWrite(u.path,u.prev,false);return}
  if(!id)return;const t=T.track[id],nm=S.slots[id].name||'Delver';
  if(b.dataset.adj){tChange(id,x=>x.stress[b.dataset.r]=Math.max(0,(+x.stress[b.dataset.r]||0)+ +b.dataset.adj));return}
  if(b.dataset.heal){const r=b.dataset.heal,v=rollD(T.table.die);tChange(id,x=>x.stress[r]=Math.max(0,x.stress[r]-v));tTable(tb=>tNote(`${nm} healed ${v} ${r}`),false);return}
@@ -390,12 +422,35 @@ document.addEventListener('click',e=>{const b=e.target.closest('#trk button');if
 document.addEventListener('change',e=>{const el=e.target;if(!el.closest('#trk')||!gm)return;const card=el.closest('[data-slot]'),id=card&&card.dataset.slot;
  if(el.id==='pool'||el.id==='diff'||el.id==='bbd'||el.id==='dmax')return;
  if(el.id==='sdie')return tTable(t=>t.die=+el.value);
+ if(el.id==='sesspick'){const n=+el.value,was=T.table.sess;if(n===was)return;return tTable(t=>{t.sess=n;if(t.wake.scr>scrCap(n)){t.wake.scr=scrCap(n);tNote(`Session set to ${n} (was ${was}) · Scrutiny held at ${t.wake.scr} until session ${CLOSE_SESS}`)}else tNote(`Session set to ${n} (was ${was}) · no Scrutiny change`)})}
+ if(el.id==='dload'){const v=el.value;if(!v)return;const x=v[0]==='p'?PRESETS()[+v.slice(1)]:T.table.saved[+v.slice(1)];if(!x)return;return tTable(t=>{t.delve={name:x.name,route:x.route,max:x.max,cur:x.max,conn:x.conn,connDone:false,events:[]};tNote(`Delve loaded: ${x.name} (${x.max})`)})}
  if(el.id==='dn')return tTable(t=>t.delve.name=el.value);if(el.id==='dr')return tTable(t=>t.delve.route=el.value);if(el.id==='cn')return tTable(t=>t.delve.conn=el.value);
  if(el.id==='cd')return tTable(t=>t.delve.connDone=el.checked);
  if(el.dataset.ev)return tTable(t=>t.delve.events[+el.dataset.ev].d=el.checked);if(el.dataset.evt)return tTable(t=>t.delve.events[+el.dataset.evt].t=el.value);
  if(!id)return;
  if(el.dataset.bh){const b=S.slots[id].beats[+el.dataset.bh];b.hit=el.checked;if(!b.hit){b.adv='';b.ch=''}save(id);renderTrk();return}
  if(el.dataset.padj)return tChange(id,x=>x.adj[el.dataset.padj]=Math.max(-9,Math.min(9,+el.value||0)))});
+
+function recapText(){const tb=T.table,w=tb.wake,P=filled(),d=tb.delve,ns=tb.sess+1,nscr=Math.min(scrCap(ns),w.scr+1);
+ let o=`Session ${tb.sess} recap\n`;
+ const hits=[];P.forEach(x=>x.s.beats.forEach(b=>{if(b.hit)hits.push(`- ${x.s.name||'Slot '+(x.i+1)}: ${b.x||'(beat)'} (${b.t})${b.adv?' → '+b.adv:' → advance not picked yet'}`)}));
+ o+=`\nBeats hit\n${hits.length?hits.join('\n'):'- none'}\n`;
+ const fo=[];P.forEach(x=>{const t=T.track[x.id];if(t.fallout.length)fo.push(`- ${x.s.name||'Slot '+(x.i+1)}: ${t.fallout.map(f=>`${f.n} (${f.sev} ${f.r})`).join(', ')}`)});
+ if(fo.length)o+=`\nFallout carried\n${fo.join('\n')}\n`;
+ o+=`\nDelve: ${d.name} ${d.max-d.cur}/${d.max}${d.cur<=0?' (arrived)':''}${d.conn?` · connection ${d.connDone?'made':'not made'}: ${d.conn}`:''}\n`;
+ const sch=SCHEMES.filter(x=>WK.sch[x[0]]).map(x=>`${x[2]} (${WK.sch[x[0]]})`);
+ o+=`Wakehouse: Scrutiny ${w.scr} → ${nscr}/10 · Strikes ${w.str}/3${sch.length?' · schemes: '+sch.join(', '):''}\n`;
+ if(nscr===w.scr)o+=`(Held at ${w.scr}: the order can't come down before session ${CLOSE_SESS}.)\n`;
+ if(ns===CLOSE_SESS-1&&nscr>=8)o+=`Next session: Hobb's warning. Closing Night can land in session ${CLOSE_SESS}.\n`;
+ return {o,ns,nscr}}
+function endSession(){if(!gm)return;const r=recapText(),tb=T.table;
+ modal(`<h3>End session ${tb.sess}</h3><p class="sub">This saves the recap, moves to session ${r.ns} and ticks Scrutiny ${tb.wake.scr} → ${r.nscr}${r.nscr===tb.wake.scr?` (held: no closing before session ${CLOSE_SESS})`:''}. Undo reverses it.</p>
+ <textarea id="rcp" rows="14" style="width:100%;font:13px/1.4 ui-monospace,monospace">${esc(r.o)}</textarea>
+ <p class="tl">Edit the recap before saving if you like. Beats stay ticked so players can still pick or bank their advances.</p>
+ <div class="ctl"><button class="pri" id="esok">End session ${tb.sess}</button><button id="escp">Copy recap</button><button id="esno">Cancel</button></div>`,true);
+ $('#esno').onclick=closeM;
+ $('#escp').onclick=async()=>{const ta=$('#rcp');try{await navigator.clipboard.writeText(ta.value)}catch(e){ta.select();try{document.execCommand('copy')}catch(_){}}$('#escp').textContent='Copied ✓'};
+ $('#esok').onclick=()=>{const txt=$('#rcp').value;closeM();tTable(t=>{t.recaps=[txt,...t.recaps].slice(0,12);const was=t.sess;t.sess=was+1;t.wake.scr=Math.min(scrCap(t.sess),t.wake.scr+1);tNote(`Session ${was} ended · Scrutiny ${t.wake.scr}/10${SCR_AT[t.wake.scr]?' — '+SCR_AT[t.wake.scr]:''}`)})}}
 
 /* ---------- character sheet ---------- */
 const SHEETCSS=`.cs{--k:#1a1110;--m:#6b5a55;--r:#a3161d;--l:#cdbdb6;background:#fffdf9;color:var(--k);font:13px/1.4 "Alegreya Sans",system-ui,sans-serif;padding:28px 30px;max-width:820px;margin:0 auto}
