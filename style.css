@@ -288,3 +288,19 @@ button.foadd:hover{background:var(--red);color:#fff}
 [data-theme="chalk"] #brd .note.dim{outline-color:#4a221e}
 #brd .note.rules{grid-column:span 2}#brd .note.rules ol{margin:8px 0;padding-left:1.4em}#brd .note.rules li{margin:4px 0;font-size:15px}
 @media (max-width:700px){#brd .note.rules{grid-column:auto}}
+
+/* gear */
+#edgear{margin:14px 0 4px}.gwrap{overflow-x:auto}
+table.gear{width:100%;border-collapse:collapse;font-size:14px}table.gear th{text-align:left;font-weight:500;color:var(--mut);font-size:12px;padding:0 4px 4px}
+table.gear td{padding:3px 4px;vertical-align:top}table.gear input,table.gear select{width:100%;font-size:14px;padding:4px 6px}
+table.gear td:nth-child(1){min-width:10em}table.gear td:nth-child(2){width:7.5em}table.gear td:nth-child(3){width:5em}table.gear td:nth-child(4){width:9em}table.gear td:nth-child(5){min-width:8em}table.gear td:nth-child(6){width:2.5em}
+table.gear td:nth-child(4) input{margin-top:4px}
+select.q-good,select.q-excellent,select.q-renowned{border-color:var(--teal);font-weight:700;color:var(--teal)}
+.warn{color:var(--emb);font-size:14px}
+.gchips{display:flex;flex-wrap:wrap;gap:4px 6px;margin:-2px 0 0}
+.gchip{font-size:12px;padding:2px 7px;border:1px solid var(--ln);border-radius:99px;background:var(--pn2);cursor:help;white-space:nowrap}
+.gchip i{font-style:normal;color:var(--mut)}.gchip b{color:var(--teal)}
+.gchip.q-good,.gchip.q-excellent,.gchip.q-renowned{border-color:var(--teal);background:var(--tl)}
+.gchip.q-renowned{box-shadow:0 0 0 1px var(--teal) inset}
+#using{max-width:16em}.gnote{flex-basis:100%;font-size:13px;color:var(--teal)}.gnote:empty{display:none}
+@media (max-width:600px){table.gear thead{display:none}table.gear tr{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:4px;padding:6px 0;border-bottom:1px solid var(--ln)}table.gear td{width:auto!important;min-width:0!important;padding:0}table.gear td:nth-child(1){grid-column:1/4;grid-row:1}table.gear td:nth-child(6){grid-column:4;grid-row:1}table.gear td:nth-child(2),table.gear td:nth-child(3),table.gear td:nth-child(4){grid-row:2}table.gear td:nth-child(5){grid-column:1/4;grid-row:3}}

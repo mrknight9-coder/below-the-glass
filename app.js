@@ -10,7 +10,7 @@ Cursed:'Places touched by the Heart; actively harmful.',Desolate:'Wastes and aba
 Blood:'Physical harm.',Mind:'Fear, madness, mental strain.',Echo:'The Heart rewriting you; mutation and weirdness.',Fortune:'Luck, reputation, money.',Supplies:'Running out of gear, food, light.'};
 const ANC=['Aelfir','Drow','Gnoll','Human'];
 const N=6, IDS=['s1','s2','s3','s4','s5','s6'];
-const blank=()=>({player:'',name:'',ancestry:'',calling:'',cls:'',major:'',minors:[],choices:{},equip:'',equip2:'',gear:'',beats:[{t:'minor',x:''},{t:'minor',x:''}],adv:[],answers:{},haven:{people:{n:'',a:''},place:{n:'',a:''}},bonds:'',look:'',claimedBy:''});
+const blank=()=>({player:'',name:'',ancestry:'',calling:'',cls:'',major:'',minors:[],choices:{},equip:'',equip2:'',gear:'',items:[],beats:[{t:'minor',x:''},{t:'minor',x:''}],adv:[],answers:{},haven:{people:{n:'',a:''},place:{n:'',a:''}},bonds:'',look:'',claimedBy:''});
 const S={slots:{},open:null,tab:'pcs'};IDS.forEach(i=>S.slots[i]=blank());
 let db=null,usr=null,me=null,owner=false,gm=false,loaded=false,canWrite=true;
 const dirty={},inflight={},timers={};
@@ -21,6 +21,7 @@ const norm=d=>{const b=blank();d=d||{};for(const k in b){if(d[k]!==undefined)b[k
  if(!Array.isArray(b.minors))b.minors=[];if(!Array.isArray(b.beats))b.beats=[];if(!Array.isArray(b.adv))b.adv=[];while(b.beats.length<2)b.beats.push({t:'minor',x:''});
  b.beats=b.beats.map(x=>({t:['minor','major','zenith'].includes(x&&x.t)?x.t:'minor',x:String(x&&x.x||''),hit:!!(x&&x.hit),adv:String(x&&x.adv||''),ch:String(x&&x.ch||'')}));
  b.adv=b.adv.map(x=>({t:String(x.t||''),x:String(x.x||''),adv:String(x.adv||''),ch:String(x.ch||'')}));
+ b.items=(Array.isArray(b.items)?b.items:[]).slice(0,30).map(itemNorm);
  const hv=(b.haven&&typeof b.haven==='object')?b.haven:{};b.haven={};['people','place'].forEach(k=>{const v=hv[k]||{};const n=parseInt(v.n,10);b.haven[k]={n:n>=1&&n<=20?String(n):'',a:String(v.a||'')}});return b};
 /* all abilities a character holds: [{n,ch,src}] */
 function owned(s){const o=[];if(s.major)o.push({n:s.major,ch:s.choices[s.major],src:'start'});s.minors.forEach(n=>o.push({n,ch:s.choices[n],src:'start'}));
@@ -113,6 +114,39 @@ function renderSlots(){const box=$('#slots');box.innerHTML=IDS.map((id,i)=>{cons
  return `<button class="slot${S.open===id?' on':''}${taken?'':' empty'}" data-id="${id}" aria-pressed="${S.open===id}"><span class="sn">${i+1}</span><span class="st"><b>${esc(s.name||(taken?'Unnamed delver':'Empty slot'))}</b><small>${esc([s.cls,s.calling].filter(Boolean).join(' · ')||'—')}</small><small>${s.player?esc(s.player)+' · ':''}${tag}</small></span></button>`}).join('');
  box.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{S.open=S.open===b.dataset.id?null:b.dataset.id;renderSlots();renderEditor();if(S.open)$('#ed').scrollIntoView({behavior:'smooth',block:'start'})})}
 
+/* ---------- gear ---------- */
+const GTY=['Kill','Delve','Mend','Misc','Kill/Delve'],GQ=['Standard','Good','Excellent','Renowned'],GD=[0,4,6,8,10,12];
+const QRULE={Standard:'No change to difficulty.',Good:'Drops difficulty one step when it fits the action: Risky → Standard, Dangerous → Risky (core p.96).',Excellent:'Risky or Dangerous becomes Standard when it fits the action. Rare (core p.96).',Renowned:'Grants a knack while held. One renowned item per PC (core p.96).'};
+const itemNorm=x=>{x=x||{};return {n:String(x.n||'').slice(0,80),ty:GTY.includes(x.ty)?x.ty:'Misc',d:GD.includes(+x.d)?+x.d:0,q:GQ.includes(x.q)?x.q:'Standard',k:String(x.k||'').slice(0,120),tags:String(x.tags||'').slice(0,120),from:String(x.from||''),hid:!!x.hid}};
+function parseGear(str,key){if(!str)return[];return str.split(/\s\+\s/).map((part,i)=>{const m=part.match(/^(.*?)\s*\((.*)\)\s*$/);const n=(m?m[1]:part).trim(),inn=m?m[2]:'';
+  const tyM=inn.match(/^(Kill or Delve|Kill|Delve|Mend)/),dM=inn.match(/d(4|6|8|10|12)\b/);let ty=tyM?(tyM[1]==='Kill or Delve'?'Kill/Delve':tyM[1]):'Misc';
+  let tags=inn;if(dM)tags=inn.slice(inn.indexOf(dM[0])+dM[0].length).replace(/^[,;]\s*/,'');else if(tyM)tags=inn.slice(tyM[0].length).replace(/^[,;]\s*/,'');
+  if(ty==='Kill'&&/\bDelve d\d/.test(inn)){ty='Kill/Delve';tags=tags.replace(/Delve d\d+,?\s*/,'')}
+  if(ty==='Mend'){const r=inn.match(/^Mend\s+([A-Za-z/]+)/);if(r)tags=('heals '+r[1]+(tags?', '+tags:''))}
+  return itemNorm({n:n.charAt(0).toUpperCase()+n.slice(1),ty,d:dM?+dM[1]:0,tags,from:key+'#'+i})})}
+function startGear(s){const c=CLS[s.cls];if(!c)return[];return [...parseGear(c.eq.get,'get'),...parseGear(s.equip,'eq1'),...parseGear(s.equip2,'eq2')]}
+function gearOf(s){const own=s.items||[],out=[];startGear(s).forEach(g=>{const ov=own.findIndex(x=>x.from===g.from);if(ov>-1){if(!own[ov].hid)out.push({...own[ov],idx:ov,start:true})}else out.push({...g,idx:-1,start:true})});
+ own.forEach((x,i)=>{if(!x.from)out.push({...x,idx:i,start:false})});return out}
+const gLabel=g=>`${g.ty!=='Misc'||g.d?g.ty+(g.d?' d'+g.d:''):'Misc'}${g.tags?', '+g.tags:''}`;
+function edGear(){const box=$('#edgear'),id=S.open;if(!box||!id)return;const s=S.slots[id],dis=editable(id)?'':' disabled',G=gearOf(s),ren=G.filter(g=>g.q==='Renowned').length;
+ const row=(g,j)=>`<tr data-gj="${j}"><td><input data-gk="n" value="${esc(g.n)}" maxlength="80" aria-label="Item name"${dis}></td>
+  <td><select data-gk="ty" aria-label="Type"${dis}>${GTY.map(x=>`<option${x===g.ty?' selected':''}>${x}</option>`).join('')}</select></td>
+  <td><select data-gk="d" aria-label="Die"${dis}>${GD.map(x=>`<option value="${x}"${x===g.d?' selected':''}>${x?'d'+x:'—'}</option>`).join('')}</select></td>
+  <td><select data-gk="q" aria-label="Quality" class="q-${g.q.toLowerCase()}"${dis}>${GQ.map(x=>`<option${x===g.q?' selected':''}>${x}</option>`).join('')}</select>${g.q==='Renowned'?`<input data-gk="k" value="${esc(g.k)}" placeholder="Knack it grants" maxlength="120" aria-label="Knack"${dis}>`:''}</td>
+  <td><input data-gk="tags" value="${esc(g.tags)}" placeholder="Tags" maxlength="120" aria-label="Tags"${dis}></td>
+  <td>${dis?'':`<button class="sm" data-gx="${j}" aria-label="Remove ${esc(g.n)}" title="${g.start?'Remove (starting gear can come back from Restore starting gear)':'Remove'}">×</button>`}</td></tr>`;
+ box.innerHTML=`<div class="fohead"><h3>Gear <span class="pg">core p.96–101</span></h3>${dis?'':'<button class="foadd" data-gadd="1">+ Add gear</button>'}</div>
+ ${G.length?`<div class="gwrap"><table class="gear"><thead><tr><th>Item</th><th>Type</th><th>Die</th><th>Quality <span class="qi" data-tip="txt|Good: −1 difficulty step when it fits. Excellent: Risky or Dangerous → Standard. Renowned: grants a knack; one per PC." tabindex="0">?</span></th><th>Tags</th><th></th></tr></thead><tbody>${G.map(row).join('')}</tbody></table></div>`:'<p class="tl">No gear yet. Pick a class and starting equipment, or add an item.</p>'}
+ ${ren>1?'<p class="warn">Only one renowned item per PC (core p.96).</p>':''}${!dis&&(s.items||[]).some(x=>x.from&&x.hid)?'<button class="sm" data-grestore="1">Restore starting gear</button>':''}`;
+ box._g=G}
+function gearSet(id,j,fn){const s=S.slots[id],g=$('#edgear')._g[j];if(!g)return;if(g.idx>-1)fn(s.items[g.idx]);else{const x=itemNorm(g);fn(x);s.items.push(x)}save(id)}
+document.addEventListener('change',e=>{const el=e.target.closest('#edgear [data-gk]');if(!el)return;const id=S.open;if(!id||!editable(id))return;const j=+el.closest('tr').dataset.gj,k=el.dataset.gk;
+ gearSet(id,j,x=>{x[k]=k==='d'?+el.value:el.value;Object.assign(x,itemNorm(x))});edGear();renderSum(id)});
+document.addEventListener('click',e=>{const b=e.target.closest('#edgear button');if(!b)return;const id=S.open;if(!id||!editable(id))return;const s=S.slots[id];
+ if(b.dataset.gadd){s.items.push(itemNorm({n:'New item',ty:'Kill',d:6}));save(id);edGear();const r=$('#edgear tbody tr:last-child input');if(r){r.focus();r.select()}return}
+ if(b.dataset.grestore){s.items=s.items.filter(x=>!(x.from&&x.hid));save(id);edGear();return}
+ if(b.dataset.gx!==undefined){const g=$('#edgear')._g[+b.dataset.gx];if(!g)return;if(g.start){if(g.idx>-1)s.items[g.idx].hid=true;else s.items.push({...itemNorm(g),hid:true})}else s.items.splice(g.idx,1);save(id);edGear()}});
+
 /* ---------- render: editor ---------- */
 function opt(list,v,ph){return `<option value="">${ph}</option>`+list.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}
 function renderEditor(){const ed=$('#ed');const id=S.open;if(!id){ed.innerHTML=`<p class="hint">Pick a slot to make or edit a character. ${me?'Claim an open slot to make it yours; only you and the GM can change it.':''}</p>`;return}
@@ -147,7 +181,7 @@ function renderEditor(){const ed=$('#ed');const id=S.open;if(!id){ed.innerHTML=`
    ${[['people','People','A person in Derelictus'],['place','Place','A place in Derelictus or the Wakehouse']].map(([k,l,ph])=>`<div class="hvq"><label class="hvn">${l} #<select data-hvn="${k}"${dis}><option value="">—</option>${Array.from({length:20},(_,i)=>`<option${String(i+1)===s.haven[k].n?' selected':''}>${i+1}</option>`).join('')}</select></label><label class="hva">Answer<textarea data-hva="${k}" rows="2" maxlength="600" placeholder="${ph}"${dis}>${esc(s.haven[k].a)}</textarea></label></div>`).join('')}</div>
  </div>
  <div id="sum"></div></article>`;
- bindEditor(id);edFo();renderSum(id)}
+ bindEditor(id);edFo();edGear();renderSum(id)}
 function beatRow(s,b,i,dis){const c=CLS[s.cls];const el=c?eligible(s,b.t,b.adv):[];const a=b.adv?abil(s.cls,b.adv):null;const g=a&&a.g||{};
  const pick=b.hit?`<div class="advpick"><label>${b.t==='zenith'?'Zenith ability unlocked':b.t==='major'?'Major advance — pick an ability':'Minor advance — pick an ability'}<select data-beat-adv="${i}"${dis}>${opt(el.map(x=>x.n),b.adv,c?'Choose…':'Choose a class first')}</select></label>
   ${g.choose?`<label>${g.choose==='prot'?'Resistance':g.choose==='skill'?'Skill':'Domain'}<select data-beat-ch="${i}"${dis}>${opt(g.from,b.ch,'Choose…')}</select></label>`:''}
@@ -171,7 +205,7 @@ function classBlock(s,c,dis){const core=c.ab.filter(a=>a.t==='core'),mi=c.ab.fil
  ${c.extra?`<p class="hint">${esc(c.extra)}</p>`:''}
  <div class="corea">${core.map(a=>`<p data-tip="ab|${esc(c.n)}|${esc(a.n)}"><b>${esc(a.n)}</b> — ${esc(a.d)} <span class="qi" tabindex="0">?</span></p>`).join('')}</div>
  <div class="eqs"><span class="lbl">Starting equipment</span>${eq.get?`<p class="eqget">You get: ${esc(eq.get)}</p>`:''}<div class="grid g2" style="margin-top:4px">${eq.picks.map((p,i)=>`<label>Pick one${eq.picks.length>1?' ('+(i+1)+')':''}${eqSel(i,i?'equip2':'equip')}</label>`).join('')}</div></div>
- <label class="eq">Other gear &amp; notes<input data-f="gear" value="${esc(s.gear)}" maxlength="200"${dis}></label>
+ <label class="eq">Other notes<input data-f="gear" value="${esc(s.gear)}" maxlength="200" placeholder="Anything that isn't a piece of gear"${dis}></label><div id="edgear"></div>
  <div class="grid g2 abl"><div><h3>Major ability <span class="cnt" id="cnt-major"></span></h3><ul class="ab">${ma.map(majRow).join('')}</ul>
   <h3 class="ze">Zenith abilities <span class="mut">— unlocked by a zenith beat, later</span></h3><ul class="ab zen">${ze.map(a=>`<li data-tip="ab|${esc(c.n)}|${esc(a.n)}"><span><b>${esc(a.n)}</b><small>${esc(a.d)}</small></span><span class="qi" tabindex="0">?</span></li>`).join('')}</ul></div>
  <div><h3>Minor abilities <span class="cnt" id="cnt-minor"></span></h3><ul class="ab">${mi.map(a=>row(a,'minor')).join('')}</ul></div></div></section>`}
@@ -228,7 +262,7 @@ function renderGM(){const g=$('#gmroll');if(!G2.edit&&$('#gmt')&&!$('#gmt').inne
  <div class="party2">${R.map(x=>{const s=x.s;return `<div class="pcard"><h3>${esc(s.name||'Slot '+(x.i+1))}</h3><div class="sub">${esc([s.player,s.ancestry,s.calling,s.cls].filter(Boolean).join(' · '))}</div>
   <div class="mini">${RS.map(r=>`<span style="--c:var(--${r})" title="${r} protection"><b>${x.r.prot[r]}</b>${r[0]}</span>`).join('')}</div>${tTotal(T.track[x.id])||T.track[x.id].fallout.length?`<p class="sub">Stress ${tTotal(T.track[x.id])}${T.track[x.id].fallout.length?' · fallout: '+esc(T.track[x.id].fallout.map(f=>f.n).join(', ')):''}</p>`:''}
   <p class="ab2">${owned(s).map(o=>`<span data-tip="ab|${esc(s.cls)}|${esc(o.n)}">${esc(o.n)}${o.ch?' ('+esc(o.ch)+')':''}${o.src!=='start'?' ↑':''}</span>`).join(' · ')||'<span class="mut">No abilities picked</span>'}</p>
-  ${s.equip?`<p class="sub">Gear: ${esc([CLS[s.cls]?.eq.get,s.equip,s.equip2,s.gear].filter(Boolean).join(' · '))}</p>`:''}
+  ${gearOf(s).length?`<p class="sub">Gear: ${esc(gearOf(s).map(g=>g.n+(g.q!=='Standard'?' ['+g.q+']':'')).join(' · '))}</p>`:''}
   ${x.r.warn.length?`<p class="w">${x.r.warn.length} item${x.r.warn.length>1?'s':''} unfinished</p>`:'<p class="ok">✓ ready</p>'}</div>`}).join('')}</div>
  <div class="grid g2"><div><h3 id="gj-beats">Beats in play</h3>${beats.length?`<ul class="beats">${beats.map(b=>`<li><span class="bt ${b.t}">${b.t}</span><span><b>${esc(b.who)}</b> <span class="mut">${esc(b.cl)}</span><br>${esc(b.x)}${b.hit?` <span class="hitm">✓ hit${b.adv?' → '+esc(b.adv):' — advance not picked'}</span>`:''}</span></li>`).join('')}</ul>`:'<p class="hint">No beats written yet.</p>'}
   <h3>Party gaps</h3><ul class="chk">${gapsSk.length?`<li class="w">No one has: ${gapsSk.join(', ')}</li>`:''}${gapsDo.length?`<li class="n">Domains no one has: ${gapsDo.join(', ')} — handy as threatening landmarks.</li>`:''}${R.every(x=>!x.r.prot.Mind)?'<li class="w">No one has Mind protection.</li>':''}
@@ -242,7 +276,7 @@ function renderGM(){const g=$('#gmroll');if(!G2.edit&&$('#gmt')&&!$('#gmt').inne
 function havenGM(R){const col=(k,l)=>{const rows=R.filter(x=>x.s.haven[k].a.trim());const cnt={};rows.forEach(x=>{const n=x.s.haven[k].n;if(n)cnt[n]=(cnt[n]||0)+1});return `<div><h4>${l}</h4>${rows.length?`<dl>${rows.map(x=>`<dt>${esc(x.s.name||'Slot '+(x.i+1))}${x.s.haven[k].n?' · #'+esc(x.s.haven[k].n):''}${cnt[x.s.haven[k].n]>1?' <span class="dup">same question as another player</span>':''}</dt><dd>${esc(x.s.haven[k].a)}</dd>`).join('')}</dl>`:'<p class="hint">Nothing yet.</p>'}</div>`};
  return `<div class="answers hv2">${col('people','People')}${col('place','Places')}</div><p class="hint">After Session 0, file people in <code>npcs/</code> and places in <code>world/locations/derelictus.md</code>.</p>`}
 function mdSummary(R){let o='# Below the Glass — party\n\n';R.forEach(x=>{const s=x.s;o+=`## ${s.name||'Slot '+(x.i+1)} (${s.player||'?'})\n${[s.ancestry,s.calling,s.cls].filter(Boolean).join(' · ')}\n`;
- o+=`- Skills: ${Object.keys(x.r.src.sk).join(', ')}\n- Domains: ${Object.keys(x.r.src.dom).join(', ')}\n- Protection: ${RS.map(r=>r+' '+x.r.prot[r]).join(', ')}\n- Abilities: ${owned(s).map(o=>o.n+(o.ch?' ('+o.ch+')':'')+(o.src!=='start'?' [advance]':'')).join(', ')}\n- Gear: ${[CLS[s.cls]?.eq.get,s.equip,s.equip2,s.gear].filter(Boolean).join('; ')}\n`;
+ o+=`- Skills: ${Object.keys(x.r.src.sk).join(', ')}\n- Domains: ${Object.keys(x.r.src.dom).join(', ')}\n- Protection: ${RS.map(r=>r+' '+x.r.prot[r]).join(', ')}\n- Abilities: ${owned(s).map(o=>o.n+(o.ch?' ('+o.ch+')':'')+(o.src!=='start'?' [advance]':'')).join(', ')}\n- Gear: ${gearOf(s).map(g=>`${g.n} (${gLabel(g)}${g.q!=='Standard'?'; '+g.q+(g.k?': '+g.k:''):''})`).join('; ')}${s.gear?'; notes: '+s.gear:''}\n`;
  s.beats.filter(b=>b.x).forEach(b=>o+=`- Beat (${b.t}): ${b.x}\n`);[['people','People'],['place','Place']].forEach(([k,l])=>{const h=s.haven[k];if(h.a.trim())o+=`- Haven (${l}${h.n?' #'+h.n:''}): ${h.a}\n`});const cl=CALL[s.calling];if(cl)cl.q.forEach((q,i)=>{if(s.answers[i])o+=`- ${q} — ${s.answers[i]}\n`});if(s.bonds)o+=`- Connections: ${s.bonds}\n`;o+='\n'});return o}
 
 /* ---------- persistence ---------- */
@@ -368,7 +402,8 @@ function renderTrk(){const box=$('#trk');if(!box)return;const d=T.table.delve,do
  box.innerHTML=`
  <div class="band tbar"><div class="roller" aria-label="Dice pool roller"><span class="tl">Pool</span><select id="pool">${[1,2,3,4,5,6].map(n=>`<option${n==(lastRoll?.n||3)?' selected':''}>${n}</option>`).join('')}</select>
  <select id="diff" aria-label="Difficulty">${['Standard','Risky','Dangerous'].map((x,i)=>`<option value="${i}"${i==(lastRoll?.k||0)?' selected':''}>${x}</option>`).join('')}</select>
- <button class="pri" id="rollp">Roll d10s</button><div class="dice" id="dice">${lastRoll?lastRoll.html:''}</div><span class="out" id="out">${lastRoll?esc(lastRoll.o):''}</span></div>
+ <select id="using" aria-label="Gear used for this roll"><option value="">No gear</option>${P.map(x=>{const G=gearOf(x.s);return G.length?`<optgroup label="${esc(x.s.name||'Slot '+(x.i+1))}">${G.map((g,j)=>`<option value="${x.id}|${j}"${lastRoll&&lastRoll.u===x.id+'|'+j?' selected':''}>${esc(g.n)} (${esc(g.ty)}${g.d?' d'+g.d:''}${g.q!=='Standard'?', '+g.q:''})</option>`).join('')}</optgroup>`:''}).join('')}</select>
+ <button class="pri" id="rollp">Roll d10s</button><div class="dice" id="dice">${lastRoll?lastRoll.html:''}</div><span class="out" id="out">${lastRoll?esc(lastRoll.o):''}</span><span class="gnote" id="gnote">${lastRoll&&lastRoll.note?esc(lastRoll.note):''}</span></div>
  <div class="sess">${gm?`<label class="tl">Session <select id="sesspick" aria-label="Current session">${Array.from({length:Math.max(21,T.table.sess+6)},(_,n)=>`<option value="${n}"${n===T.table.sess?' selected':''}>${n}${n===CLOSE_SESS?' · Closing Night possible':''}</option>`).join('')}</select></label>`:`<span class="pill">Session ${T.table.sess}</span>`}${gm?`<button id="undo"${T.undo.length?'':' disabled'}>Undo${T.undo.length>1?' ('+T.undo.length+')':''}</button><button class="pri" id="endsess">End session</button>`:'<span class="pill">View only — the GM runs the tracker</span>'}</div>
  <div class="rlog" aria-live="polite"><span class="tl">Recent rolls</span>${L.length?L.slice(0,3).map(x=>`<div>${esc(x)}</div>`).join('')+(L.length>3?`<details><summary class="tl">${L.length-3} more</summary>${L.slice(3).map(x=>`<div>${esc(x)}</div>`).join('')}</details>`:''):'<div class="mut">Nothing rolled yet</div>'}</div></div>
  <section class="band"><div class="dhead" style="margin-bottom:12px"><h2>The delvers</h2>${gm?`<div class="ctl"><span class="tl">Stress die</span><select id="sdie">${opts(T.table.die)}</select></div>`:''}</div>
@@ -389,6 +424,7 @@ function renderTrk(){const box=$('#trk');if(!box)return;const d=T.table.delve,do
 function cardT(id,i){const s=S.slots[id],t=T.track[id],tot=tTotal(t),pr=protOf(id),ro=gm?'':' disabled';
  return `<article class="pc${tot>=8?' warn':''}" data-slot="${id}"><div class="pch"><div><div class="pcn">${esc(s.name||'Slot '+(i+1))}</div><div class="sub">${esc([s.player,s.calling,s.cls].filter(Boolean).join(' · '))}</div></div>
  <div class="tot"><b>${tot}</b><small>stress · ${Math.round(Math.min(tot,12)/12*100)}% fallout</small></div></div>
+ ${gearOf(s).length?`<p class="gchips">${gearOf(s).map(g=>`<span class="gchip q-${g.q.toLowerCase()}" tabindex="0" data-tip="txt|${esc(g.n)}: ${esc(gLabel(g))}. ${g.q}${g.q!=='Standard'?' — '+esc(QRULE[g.q])+(g.k?' Knack: '+esc(g.k)+'.':''):''}">${esc(g.n)} <i>${g.ty!=='Misc'||g.d?esc(g.ty)+(g.d?' d'+g.d:''):'Misc'}</i>${g.q!=='Standard'?` <b>${g.q}</b>`:''}</span>`).join('')}</p>`:''}
  ${owned(s).length?`<p class="ab2 tab2">${owned(s).map(o=>`<span data-tip="ab|${esc(s.cls)}|${esc(o.n)}" tabindex="0">${esc(o.n)}${o.ch?' ('+esc(o.ch)+')':''}</span>`).join(' · ')}</p>`:''}
  <div class="res">${RS.map(r=>{const v=+t.stress[r]||0,p=pr[r];return `<div class="rcell"><span class="rn" style="color:var(--${r})" data-tip="def|${r}">${r}${p?` <i>P${p}</i>`:''}</span><div class="bar"><span style="width:${Math.min(v,12)/12*100}%;background:var(--${r})"></span></div></div>
  <div class="rb">${gm?`<button class="sm" data-adj="-1" data-r="${r}" aria-label="${r} minus 1">−</button>`:''}<output>${v}</output>${gm?`<button class="sm" data-adj="1" data-r="${r}" aria-label="${r} plus 1">+</button><button class="sm" data-mark="${r}" title="Roll stress die, apply protection, check fallout">Mark</button><button class="sm" data-heal="${r}" title="Haunt or Mend: remove a roll of the stress die">Heal</button>`:''}</div>`}).join('')}</div>
@@ -426,10 +462,13 @@ function falloutPrompt(id,r,sev,why,manual){const nm=S.slots[id].name||'Delver',
  $('#fr').onchange=()=>{const l=FALL[sev][$('#fr').value].split(',');$('#fl').innerHTML=l.map(x=>`<option value="${esc(x)}">`).join('');$('#fn').value=l[0];fxList()};fxList()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mOpen)closeM()});
 document.addEventListener('click',e=>{const b=e.target.closest('#trk button');if(!b)return;const card=b.closest('[data-slot]'),id=card&&card.dataset.slot,d=T.table.delve;
- if(b.id==='rollp'){const n=+$('#pool').value,k=+$('#diff').value;const ds=Array.from({length:n},()=>rollD(10));const sorted=[...ds].sort((a,c)=>c-a);let keep=sorted.slice(k),zero=false;if(!keep.length){zero=true;keep=[rollD(10)]}
+ if(b.id==='rollp'){const n=+$('#pool').value,k0=+$('#diff').value,u=$('#using').value;let k=k0,note='';const DN=['Standard','Risky','Dangerous'];
+  if(u){const [uid,j]=u.split('|'),g=S.slots[uid]&&gearOf(S.slots[uid])[+j];if(g){if(g.q==='Good')k=Math.max(0,k0-1);if(g.q==='Excellent')k=0;
+   const kh={Kill:'Brutal',Delve:'Trusty',Mend:'Potent'};const twice=Object.entries(kh).some(([t,tag])=>g.ty.includes(t)&&new RegExp('\\b'+tag+'\\b','i').test(g.tags));
+   note=`${g.n}${g.q!=='Standard'?' ('+g.q+')':''}: ${k!==k0?DN[k0]+' → '+DN[k]+'. ':''}${g.d&&g.ty!=='Misc'?`On a success, ${g.ty==='Mend'?'heal':'deal'} d${g.d}${twice?' (roll twice, keep the higher)':''}.`:''}${g.q==='Renowned'&&g.k?' Knack: '+g.k+'.':''}`.trim()}}const ds=Array.from({length:n},()=>rollD(10));const sorted=[...ds].sort((a,c)=>c-a);let keep=sorted.slice(k),zero=false;if(!keep.length){zero=true;keep=[rollD(10)]}
   const hi=Math.max(...keep),dropped=sorted.slice(0,Math.min(k,n));const o=zero?(hi===10?'Success at a cost':hi===1?'Critical failure':'Failure'):hi===10?'Critical success':hi>=8?'Success':hi>=6?'Success at a cost':hi>=2?'Failure':'Critical failure';
   let used=[...dropped];const html=(zero?keep:ds).map(v=>{const i=used.indexOf(v);if(!zero&&i>-1){used.splice(i,1);return `<span class="d x">${v}</span>`}return `<span class="d${v===hi?' hi':''}">${v}</span>`}).join('')+(zero?'<span class="tl">pool emptied: 1d10</span>':'');
-  lastRoll={n,k,html,o};$('#dice').innerHTML=html;$('#out').textContent=o;if(gm&&db)tTable(t=>tNote(`Rolled ${n}d10 ${['Standard','Risky','Dangerous'][k]}: ${(zero?keep:ds).join(' ')} → ${o}`),false);return}
+  lastRoll={n,k:k0,html,o,u,note};$('#dice').innerHTML=html;$('#out').textContent=o;$('#gnote').textContent=note;if(gm&&db)tTable(t=>tNote(`Rolled ${n}d10 ${DN[k]}${note?' · '+note.split(':')[0]:''}: ${(zero?keep:ds).join(' ')} → ${o}`),false);return}
  if(!gm)return;
  if(b.dataset.wk){const a=b.dataset.wk;tTable(t=>{const w=t.wake;const cap=scrCap(t.sess),was=w.scr;if(a==='scr+1')w.scr=Math.min(cap,w.scr+1);if(a==='scr-1'){w.scr=Math.max(0,w.scr-1);t.minus=t.sess}if(a==='scr+1'&&w.scr===was){tNote(`Scrutiny held at ${w.scr}: no closing before session ${CLOSE_SESS}`);return}if(a==='str+1')w.str=Math.min(3,w.str+1);if(a==='str-1')w.str=Math.max(0,w.str-1);if(a==='apology')w.str=0;
    tNote(a==='apology'?'Wakehouse: apology accepted, strikes reset':a.startsWith('scr')?`Wakehouse Scrutiny ${w.scr}/10${SCR_AT[w.scr]&&a==='scr+1'?' — '+SCR_AT[w.scr]:''}`:`Wakehouse strikes ${w.str}/3`)});return}
@@ -516,7 +555,7 @@ function sheetHTML(id){const s=S.slots[id],c=CLS[s.cls],cl=CALL[s.calling],r=com
  <div class="g2"><div><h2>Calling — ${esc(s.calling||'')}</h2>${cl?`<p style="margin:0"><b>${esc(cl.core)}.</b> ${esc(cl.g)} <span class="pg">${esc(cl.p)}</span></p>`:''}
   <h2>Class — ${esc(s.cls||'')}</h2>${c?`<ul>${c.ab.filter(a=>a.t==='core').map(a=>`<li><b>${esc(a.n)}</b> <small>Core</small><br>${esc(a.d)} <span class="pg">${esc(a.p)}</span></li>`).join('')}</ul>`:''}
   <h2>Abilities</h2><ul>${owned(s).map(abLi).join('')||'<li class="ln"></li>'}</ul></div>
- <div><h2>Equipment &amp; resources</h2><ul>${c?`<li>${esc(c.res)} <small>resource</small></li>`:''}${[c?.eq.get,s.equip,s.equip2,s.gear].filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('')}<li class="ln"></li><li class="ln"></li></ul>
+ <div><h2>Equipment &amp; resources</h2><ul>${c?`<li>${esc(c.res)} <small>resource</small></li>`:''}${gearOf(s).map(g=>`<li>${esc(g.n)} <small>${esc(gLabel(g))}${g.q!=='Standard'?' · <b>'+g.q+'</b>'+(g.k?': '+esc(g.k):''):''}</small></li>`).join('')}${s.gear?`<li>${esc(s.gear)}</li>`:''}<li class="ln"></li><li class="ln"></li></ul>
   <h2>Fallout</h2><ul>${t.fallout.map(f=>{const x=fxFind(f.sev,f.r,f.n);return `<li>${esc(f.n)} <small>${f.sev} · ${esc(f.r)}</small>${x&&x.d?`<br><small>${esc(x.d)}</small>`:''}</li>`}).join('')}<li class="ln"></li><li class="ln"></li></ul>
   <h2>Beats</h2><ul>${s.beats.slice(0,2).map(b=>`<li><span class="bt">${esc(b.t)}</span>${esc(b.x)||'&nbsp;'}${b.hit?' ✓':''}</li>`).join('')}</ul>
   ${s.adv.length?`<p class="pg">Advances banked: ${s.adv.map(a=>esc(a.adv)).join(', ')}</p>`:''}
@@ -526,7 +565,7 @@ function sheetHTML(id){const s=S.slots[id],c=CLS[s.cls],cl=CALL[s.calling],r=com
  <div class="foot">Ability text is summarised; page numbers point to the full wording (p. = Heart core Delve Edition, W = Ways &amp; Means).</div></div>`}
 function sheetText(id){const s=S.slots[id],r=compute(s);let o=`${s.name||'Unnamed delver'} — ${[s.ancestry,s.calling,s.cls].filter(Boolean).join(' · ')} (${s.player||'?'})\n`;
  o+=`Skills: ${Object.keys(r.src.sk).join(', ')}\nDomains: ${Object.keys(r.src.dom).join(', ')}\nProtection: ${RS.map(x=>x+' '+protOf(id)[x]).join(', ')}\n`;
- o+=`Abilities: ${owned(s).map(x=>x.n+(x.ch?' ('+x.ch+')':'')).join(', ')}\nGear: ${[CLS[s.cls]?.res,CLS[s.cls]?.eq.get,s.equip,s.equip2,s.gear].filter(Boolean).join('; ')}\n`;
+ o+=`Abilities: ${owned(s).map(x=>x.n+(x.ch?' ('+x.ch+')':'')).join(', ')}\nResource: ${CLS[s.cls]?.res||'—'}\nGear: ${gearOf(s).map(g=>`${g.n} (${gLabel(g)}${g.q!=='Standard'?'; '+g.q+(g.k?': '+g.k:''):''})`).join('; ')||'—'}${s.gear?'\nNotes: '+s.gear:''}\n`;
  s.beats.forEach(b=>b.x&&(o+=`Beat (${b.t}): ${b.x}${b.hit?' [hit]':''}\n`));[['people','People'],['place','Place']].forEach(([k,l])=>{if(s.haven[k].a.trim())o+=`Haven ${l}${s.haven[k].n?' #'+s.haven[k].n:''}: ${s.haven[k].a}\n`});return o}
 let dl=null;
 async function openSheet(id){hideTip();const s=S.slots[id];if(dl===null){try{dl=await claude.use('downloads')}catch(e){dl=false}}
