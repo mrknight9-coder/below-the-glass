@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the claude.ai copy of Below the Glass · Delvers from the GitHub files.
+"""Build the claude.ai copy of Below the Glass from the GitHub files.
 
 The GitHub Pages site is this folder as-is (index.html + style.css + data.js +
 adapter.js + config.js + app.js). The claude.ai artifact is one self-contained
@@ -22,7 +22,7 @@ for name, src in (('data.js', data), ('app.js', app)):
 data = data.replace('</', '<\\/')
 
 page = f'''<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Below the Glass · Delvers</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Below the Glass</title>
 <meta name="claude:search" content="A character builder, party tracker and GM toolkit for a Heart: The City Beneath tabletop campaign. Players fill one of six character slots with rules-aware pickers and tooltips; the GM runs stress, fallout, delves, sessions and a house-rules clock, and sees the party roll-up. Dark red horror styling.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>{css}</style></head><body>

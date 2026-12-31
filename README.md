@@ -1,4 +1,4 @@
-# Below the Glass · Delvers
+# Below the Glass
 
 A character builder, party tracker and GM toolkit for a *Heart: The City Beneath* campaign. It runs as a static site, so it works on GitHub Pages with no server.
 

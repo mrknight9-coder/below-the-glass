@@ -96,7 +96,7 @@ const editable=id=>{const s=S.slots[id];if(db&&!loaded)return false;return canWr
 
 /* ---------- render: shell ---------- */
 function shell(){$('#root').innerHTML=`
-<header class="band top"><div><h1>Below the Glass · Delvers</h1><div class="sub">Heart: The City Beneath · six slots · hover or tap <span class="qi" aria-hidden="true">?</span> for rules</div></div>
+<header class="band top"><div><h1>Below the Glass</h1><div class="sub">Heart: The City Beneath · six slots · hover or tap <span class="qi" aria-hidden="true">?</span> for rules</div></div>
 <div class="tb"><span class="pill" id="conn">Connecting…</span><div class="tabs" role="tablist"><button role="tab" id="t-pcs" aria-selected="true">Characters</button><button role="tab" id="t-brd" aria-selected="false">Board</button><button role="tab" id="t-trk" aria-selected="false">Tracker</button><button role="tab" id="t-gm" aria-selected="false">GM view</button></div></div></header>
 <section class="band" id="pcs"><div class="slots" id="slots"></div><div id="ed"></div></section>
 <section class="band" id="brd" hidden></section>
@@ -104,7 +104,7 @@ function shell(){$('#root').innerHTML=`
 <section class="band" id="gm" hidden><div id="gmroll"></div><section class="gmt" id="gmt"></section></section>
 <div class="modal" id="m"><div class="box" id="mb" role="dialog" aria-modal="true"></div></div>
 <footer class="band foot"><span>Summaries are paraphrased; page numbers point to the full wording (p. = core Delve Edition, W = Ways &amp; Means).</span><span id="who"></span>
- <p class="credit">Below the Glass · Delvers is an independent production by mrknight9-coder and is not affiliated with Rowan, Rook and Decard. It is published under the RR&amp;D Community License. Heart: The City Beneath is copyright Rowan, Rook and Decard. You can find out more and support these games at <a href="https://rowanrookanddecard.com" target="_blank" rel="noopener">rowanrookanddecard.com</a>.</p></footer>`;
+ <p class="credit">Below the Glass is an independent production by mrknight9-coder and is not affiliated with Rowan, Rook and Decard. It is published under the RR&amp;D Community License. Heart: The City Beneath is copyright Rowan, Rook and Decard. You can find out more and support these games at <a href="https://rowanrookanddecard.com" target="_blank" rel="noopener">rowanrookanddecard.com</a>.</p></footer>`;
  $('#t-pcs').onclick=()=>setTab('pcs');$('#t-gm').onclick=()=>setTab('gm');$('#t-trk').onclick=()=>setTab('trk');$('#t-brd').onclick=()=>setTab('brd');renderSlots();renderEditor()}
 function setTab(t){S.tab=t;['pcs','brd','trk','gm'].forEach(k=>{$('#t-'+k).setAttribute('aria-selected',t===k);$('#'+k).hidden=t!==k});if(t==='gm'){renderGM();renderGMTools()}if(t==='trk')renderTrk();if(t==='brd')renderBoard()}
 function conn(txt,ok){const c=$('#conn');if(c){c.textContent=txt;c.className='pill'+(ok?' ok':'')}}
