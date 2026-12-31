@@ -286,3 +286,5 @@ button.foadd:hover{background:var(--red);color:#fff}
 [data-theme="chalk"] #brd .note button{background:#2b1513;color:#efe4d6;border-color:#4a221e}[data-theme="chalk"] #brd .note button.on{background:#c41e26;border-color:#c41e26;color:#fff}
 [data-theme="chalk"] #brd .stamp{border-color:#ff6a45;color:#ff6a45}
 [data-theme="chalk"] #brd .note.dim{outline-color:#4a221e}
+#brd .note.rules{grid-column:span 2}#brd .note.rules ol{margin:8px 0;padding-left:1.4em}#brd .note.rules li{margin:4px 0;font-size:15px}
+@media (max-width:700px){#brd .note.rules{grid-column:auto}}
