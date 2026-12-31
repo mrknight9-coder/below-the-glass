@@ -1,3 +1,4 @@
+if(!document.documentElement.dataset.theme)document.documentElement.dataset.theme='chalk';
 const D=window.BTG_DATA;
 const CLS={};D.classes.forEach(c=>CLS[c.n]=c);
 const CALL={};D.callings.forEach(c=>CALL[c.n]=c);
@@ -101,7 +102,8 @@ function shell(){$('#root').innerHTML=`
 <section id="trk" hidden></section>
 <section class="band" id="gm" hidden><div id="gmroll"></div><section class="gmt" id="gmt"></section></section>
 <div class="modal" id="m"><div class="box" id="mb" role="dialog" aria-modal="true"></div></div>
-<footer class="band foot"><span>Summaries are paraphrased; page numbers point to the full wording (p. = core Delve Edition, W = Ways &amp; Means).</span><span id="who"></span></footer>`;
+<footer class="band foot"><span>Summaries are paraphrased; page numbers point to the full wording (p. = core Delve Edition, W = Ways &amp; Means).</span><span id="who"></span>
+ <p class="credit">Below the Glass · Delvers is an independent production by mrknight9-coder and is not affiliated with Rowan, Rook and Decard. It is published under the RR&amp;D Community License. Heart: The City Beneath is copyright Rowan, Rook and Decard. You can find out more and support these games at <a href="https://rowanrookanddecard.com" target="_blank" rel="noopener">rowanrookanddecard.com</a>.</p></footer>`;
  $('#t-pcs').onclick=()=>setTab('pcs');$('#t-gm').onclick=()=>setTab('gm');$('#t-trk').onclick=()=>setTab('trk');$('#t-brd').onclick=()=>setTab('brd');renderSlots();renderEditor()}
 function setTab(t){S.tab=t;['pcs','brd','trk','gm'].forEach(k=>{$('#t-'+k).setAttribute('aria-selected',t===k);$('#'+k).hidden=t!==k});if(t==='gm'){renderGM();renderGMTools()}if(t==='trk')renderTrk();if(t==='brd')renderBoard()}
 function conn(txt,ok){const c=$('#conn');if(c){c.textContent=txt;c.className='pill'+(ok?' ok':'')}}
@@ -384,8 +386,8 @@ function cardT(id,i){const s=S.slots[id],t=T.track[id],tot=tTotal(t),pr=protOf(i
  <div><div class="tl">Active beats</div>${s.beats.slice(0,2).map((b,k)=>`<label class="tbeat"><input type="checkbox" data-bh="${k}"${b.hit?' checked':''}${ro}><span class="bt ${esc(b.t)}">${esc(b.t)}</span><span><span class="${b.hit?'hitb':''}">${esc(b.x||'—')}</span>${b.hit?`<small class="hitm">${b.adv?' → '+esc(b.adv):' → player picks advance on Characters'}</small>`:''}</span></label>`).join('')}</div>
  ${gm?`<details><summary class="tl">Protection adjustments (gear, effects)</summary><div class="ctl" style="margin-top:6px">${RS.map(r=>`<label class="tl">${r} <input type="number" min="-9" max="9" data-padj="${r}" value="${+t.adj[r]||0}" style="width:4em"></label>`).join('')}<button class="sm" data-tclear="1">Clear stress &amp; fallout</button></div></details>`:''}</article>`}
 function drawLamps(){const box=$('#lamps');if(!box)return;const s=box.querySelector('svg');
- const draw=()=>{const W=s.clientWidth,H=s.clientHeight,d=T.table.delve,n=Math.max(1,Math.min(d.max,30)),lit=Math.round((d.max-d.cur)/d.max*n),gap=W/n,base=H-14;let o=`<defs><radialGradient id="g"><stop offset="0" stop-color="#46e3cb" stop-opacity=".85"/><stop offset="1" stop-color="#46e3cb" stop-opacity="0"/></radialGradient></defs><rect x="0" y="${base}" width="${W}" height="14" fill="#2b1513"/><path d="M0 ${base+5}H${W}" stroke="#4a221e" stroke-width="2"/>`;
-  for(let i=0;i<n;i++){const x=gap*(i+.5),on=i<lit,h=H*.62;o+=`${on?`<circle class="flame" cx="${x}" cy="${base-h}" r="${Math.min(gap*.9,46)}" fill="url(#g)"/>`:''}<path d="M${x} ${base}V${base-h+8}" stroke="${on?'#7a4a40':'#3a1d1a'}" stroke-width="3"/><path d="M${x-7} ${base-h+8}h14l-3 -16h-8z" fill="${on?'#46e3cb':'#2a1412'}" stroke="${on?'#bff7ee':'#4a221e'}"/>`}
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight,d=T.table.delve,n=Math.max(1,Math.min(d.max,30)),lit=Math.round((d.max-d.cur)/d.max*n),gap=W/n,base=H-14;let o=`<defs><radialGradient id="g"><stop offset="0" style="stop-color:var(--lamp);stop-opacity:.85"/><stop offset="1" style="stop-color:var(--lamp);stop-opacity:0"/></radialGradient></defs><rect x="0" y="${base}" width="${W}" height="14" style="fill:var(--ground)"/><path d="M0 ${base+5}H${W}" style="stroke:var(--ln)" stroke-width="2"/>`;
+  for(let i=0;i<n;i++){const x=gap*(i+.5),on=i<lit,h=H*.62;o+=`${on?`<circle class="flame" cx="${x}" cy="${base-h}" r="${Math.min(gap*.9,46)}" fill="url(#g)"/>`:''}<path d="M${x} ${base}V${base-h+8}" style="stroke:var(${on?'--postlit':'--post'})" stroke-width="3"/><path d="M${x-7} ${base-h+8}h14l-3 -16h-8z" style="fill:var(${on?'--lamp':'--unlit'});stroke:var(${on?'--lampedge':'--ln'})"/>`}
   s.innerHTML=o};const ro=new ResizeObserver(draw);ro.observe(s)}
 let mOpen=false;
 function modal(h,wide){$('#mb').innerHTML=h;$('#mb').classList.toggle('wide',!!wide);$('#m').classList.add('on');mOpen=true;setTimeout(()=>$('#mb input,#mb button')?.focus(),0)}

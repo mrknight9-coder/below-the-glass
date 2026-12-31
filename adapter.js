@@ -17,9 +17,9 @@ const err=(code,message)=>({code,message});
 
 /* ---------- bar for sign-in / mode ---------- */
 function bar(html){let b=document.getElementById('hostbar');if(!b){b=document.createElement('div');b.id='hostbar';document.body.prepend(b)}b.innerHTML=html;return b}
-const css=document.createElement('style');css.textContent=`#hostbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:8px max(4vw,16px);background:#0d0505;border-bottom:1px solid #4a221e;font:14px/1.4 "Alegreya Sans",system-ui,sans-serif;color:#b9a597}
-#hostbar b{color:#efe4d6}#hostbar button{min-height:34px;padding:2px 12px;border-radius:8px;border:1px solid #4a221e;background:#2b1513;color:#efe4d6;font:inherit;cursor:pointer}
-#hostbar button.pri{background:#c41e26;border-color:#c41e26;color:#fff;font-weight:700}#hostbar code{color:#46e3cb;font-size:13px;user-select:all}#hostbar .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}`;
+const css=document.createElement('style');css.textContent=`#hostbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:8px max(4vw,16px);background:var(--tip,#0d0505);border-bottom:1px solid var(--ln,#4a221e);font:14px/1.4 "Alegreya Sans",system-ui,sans-serif;color:var(--mut,#b9a597)}
+#hostbar b{color:var(--ink,#efe4d6)}#hostbar button{min-height:34px;padding:2px 12px;border-radius:8px;border:1px solid var(--ln,#4a221e);background:var(--pn2,#2b1513);color:var(--ink,#efe4d6);font:inherit;cursor:pointer}
+#hostbar button.pri{background:var(--red,#c41e26);border-color:var(--red,#c41e26);color:#fff;font-weight:700}#hostbar code{color:var(--teal,#46e3cb);font-size:13px;user-select:all}#hostbar .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}`;
 document.head.appendChild(css);
 
 /* ---------- local mode ---------- */
