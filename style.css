@@ -304,3 +304,9 @@ select.q-good,select.q-excellent,select.q-renowned{border-color:var(--teal);font
 .gchip.q-renowned{box-shadow:0 0 0 1px var(--teal) inset}
 #using{max-width:16em}.gnote{flex-basis:100%;font-size:13px;color:var(--teal)}.gnote:empty{display:none}
 @media (max-width:600px){table.gear thead{display:none}table.gear tr{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:4px;padding:6px 0;border-bottom:1px solid var(--ln)}table.gear td{width:auto!important;min-width:0!important;padding:0}table.gear td:nth-child(1){grid-column:1/4;grid-row:1}table.gear td:nth-child(6){grid-column:4;grid-row:1}table.gear td:nth-child(2),table.gear td:nth-child(3),table.gear td:nth-child(4){grid-row:2}table.gear td:nth-child(5){grid-column:1/4;grid-row:3}}
+
+.gstart{padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--pn2)}.gstart .lbl{margin:0 0 4px}.gstart .eqget{margin:2px 0 8px}
+.gbs{display:flex;gap:4px;align-items:center;margin-top:3px}
+.gb{font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:0 6px;border-radius:99px;border:1px solid var(--ln);color:var(--mut)}
+.gb.mod{border-color:var(--emb);color:var(--emb)}.gb.add{border-color:var(--teal);color:var(--teal)}
+button.gr{min-height:22px;min-width:22px;padding:0 6px;font-size:13px}

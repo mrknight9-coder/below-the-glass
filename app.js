@@ -128,22 +128,32 @@ function startGear(s){const c=CLS[s.cls];if(!c)return[];return [...parseGear(c.e
 function gearOf(s){const own=s.items||[],out=[];startGear(s).forEach(g=>{const ov=own.findIndex(x=>x.from===g.from);if(ov>-1){if(!own[ov].hid)out.push({...own[ov],idx:ov,start:true})}else out.push({...g,idx:-1,start:true})});
  own.forEach((x,i)=>{if(!x.from)out.push({...x,idx:i,start:false})});return out}
 const gLabel=g=>`${g.ty!=='Misc'||g.d?g.ty+(g.d?' d'+g.d:''):'Misc'}${g.tags?', '+g.tags:''}`;
-function edGear(){const box=$('#edgear'),id=S.open;if(!box||!id)return;const s=S.slots[id],dis=editable(id)?'':' disabled',G=gearOf(s),ren=G.filter(g=>g.q==='Renowned').length;
- const row=(g,j)=>`<tr data-gj="${j}"><td><input data-gk="n" value="${esc(g.n)}" maxlength="80" aria-label="Item name"${dis}></td>
+function edGear(){const box=$('#edgear'),id=S.open;if(!box||!id)return;const s=S.slots[id],c=CLS[s.cls],dis=editable(id)?'':' disabled',G=gearOf(s),ren=G.filter(g=>g.q==='Renowned').length;
+ const book=c?startGear(s):[],same=(g)=>{const o=book.find(x=>x.from===g.from);return o&&['n','ty','d','q','k','tags'].every(k=>o[k]===g[k])};
+ const badge=g=>!g.start?'<span class="gb add" title="Added: found, bought or given">added</span>':g.idx>-1&&!same(g)?`<span class="gb mod" title="Changed from the book">changed</span>${dis?'':`<button class="sm gr" data-greset="${g.from}" title="Reset to the book's version" aria-label="Reset ${esc(g.n)} to the book">↺</button>`}`:'<span class="gb bk" title="Straight from the book">book</span>';
+ const row=(g,j)=>`<tr data-gj="${j}"><td><input data-gk="n" value="${esc(g.n)}" maxlength="80" aria-label="Item name"${dis}><div class="gbs">${badge(g)}</div></td>
   <td><select data-gk="ty" aria-label="Type"${dis}>${GTY.map(x=>`<option${x===g.ty?' selected':''}>${x}</option>`).join('')}</select></td>
   <td><select data-gk="d" aria-label="Die"${dis}>${GD.map(x=>`<option value="${x}"${x===g.d?' selected':''}>${x?'d'+x:'—'}</option>`).join('')}</select></td>
   <td><select data-gk="q" aria-label="Quality" class="q-${g.q.toLowerCase()}"${dis}>${GQ.map(x=>`<option${x===g.q?' selected':''}>${x}</option>`).join('')}</select>${g.q==='Renowned'?`<input data-gk="k" value="${esc(g.k)}" placeholder="Knack it grants" maxlength="120" aria-label="Knack"${dis}>`:''}</td>
   <td><input data-gk="tags" value="${esc(g.tags)}" placeholder="Tags" maxlength="120" aria-label="Tags"${dis}></td>
-  <td>${dis?'':`<button class="sm" data-gx="${j}" aria-label="Remove ${esc(g.n)}" title="${g.start?'Remove (starting gear can come back from Restore starting gear)':'Remove'}">×</button>`}</td></tr>`;
+  <td>${dis?'':`<button class="sm" data-gx="${j}" aria-label="Remove ${esc(g.n)}" title="${g.start?'Remove (Restore starting gear brings it back)':'Remove'}">×</button>`}</td></tr>`;
+ const eqSel=(i,f)=>`<select data-geq="${f}"${dis}>${opt(c.eq.picks[i],s[f],'Choose one…')}</select>`;
  box.innerHTML=`<div class="fohead"><h3>Gear <span class="pg">core p.96–101</span></h3>${dis?'':'<button class="foadd" data-gadd="1">+ Add gear</button>'}</div>
- ${G.length?`<div class="gwrap"><table class="gear"><thead><tr><th>Item</th><th>Type</th><th>Die</th><th>Quality <span class="qi" data-tip="txt|Good: −1 difficulty step when it fits. Excellent: Risky or Dangerous → Standard. Renowned: grants a knack; one per PC." tabindex="0">?</span></th><th>Tags</th><th></th></tr></thead><tbody>${G.map(row).join('')}</tbody></table></div>`:'<p class="tl">No gear yet. Pick a class and starting equipment, or add an item.</p>'}
- ${ren>1?'<p class="warn">Only one renowned item per PC (core p.96).</p>':''}${!dis&&(s.items||[]).some(x=>x.from&&x.hid)?'<button class="sm" data-grestore="1">Restore starting gear</button>':''}`;
+ ${c?`<div class="gstart"><p class="lbl">1 · Starting gear from the book <span class="pg">${esc(c.p)}</span></p>${c.eq.get?`<p class="eqget">Every ${esc(c.n)} gets: ${esc(c.eq.get)}</p>`:''}<div class="grid g2">${c.eq.picks.map((p,i)=>`<label>Pick one${c.eq.picks.length>1?' ('+(i+1)+')':''}${eqSel(i,i?'equip2':'equip')}</label>`).join('')}</div></div>
+ <p class="lbl" style="margin:12px 0 4px">2 · Your gear <span class="tl">· change anything that's been upgraded, damaged or swapped; <b>+ Add gear</b> for anything found, bought or given</span></p>`:'<p class="tl">Pick a class first to get its starting gear.</p>'}
+ ${G.length?`<div class="gwrap"><table class="gear"><thead><tr><th>Item</th><th>Type</th><th>Die</th><th>Quality <span class="qi" data-tip="txt|Good: −1 difficulty step when it fits. Excellent: Risky or Dangerous → Standard. Renowned: grants a knack; one per PC." tabindex="0">?</span></th><th>Tags</th><th></th></tr></thead><tbody>${G.map(row).join('')}</tbody></table></div>`:(c?'<p class="tl">Choose your starting pick above and it appears here.</p>':'')}
+ ${ren>1?'<p class="warn">Only one renowned item per PC (core p.96).</p>':''}${!dis&&(s.items||[]).some(x=>x.from&&x.hid)?'<button class="sm" data-grestore="1">Restore starting gear</button>':''}
+ <label class="eq" style="margin-top:10px">Other notes<input data-gnote="1" value="${esc(s.gear)}" maxlength="200" placeholder="Anything that isn't a piece of gear"${dis}></label>`;
  box._g=G}
 function gearSet(id,j,fn){const s=S.slots[id],g=$('#edgear')._g[j];if(!g)return;if(g.idx>-1)fn(s.items[g.idx]);else{const x=itemNorm(g);fn(x);s.items.push(x)}save(id)}
+document.addEventListener('change',e=>{const q=e.target.closest('#edgear [data-geq],#edgear [data-gnote]');if(!q)return;const id=S.open;if(!id||!editable(id))return;const s=S.slots[id];
+ if(q.dataset.gnote){s.gear=q.value;save(id);return}
+ const f=q.dataset.geq,pre=f==='equip'?'eq1#':'eq2#';s[f]=q.value;s.items=s.items.filter(x=>!(x.from&&x.from.startsWith(pre)));save(id);edGear();renderSum(id)});
 document.addEventListener('change',e=>{const el=e.target.closest('#edgear [data-gk]');if(!el)return;const id=S.open;if(!id||!editable(id))return;const j=+el.closest('tr').dataset.gj,k=el.dataset.gk;
  gearSet(id,j,x=>{x[k]=k==='d'?+el.value:el.value;Object.assign(x,itemNorm(x))});edGear();renderSum(id)});
 document.addEventListener('click',e=>{const b=e.target.closest('#edgear button');if(!b)return;const id=S.open;if(!id||!editable(id))return;const s=S.slots[id];
  if(b.dataset.gadd){s.items.push(itemNorm({n:'New item',ty:'Kill',d:6}));save(id);edGear();const r=$('#edgear tbody tr:last-child input');if(r){r.focus();r.select()}return}
+ if(b.dataset.greset){s.items=s.items.filter(x=>x.from!==b.dataset.greset);save(id);edGear();renderSum(id);return}
  if(b.dataset.grestore){s.items=s.items.filter(x=>!(x.from&&x.hid));save(id);edGear();return}
  if(b.dataset.gx!==undefined){const g=$('#edgear')._g[+b.dataset.gx];if(!g)return;if(g.start){if(g.idx>-1)s.items[g.idx].hid=true;else s.items.push({...itemNorm(g),hid:true})}else s.items.splice(g.idx,1);save(id);edGear()}});
 
@@ -200,12 +210,10 @@ function classBlock(s,c,dis){const core=c.ab.filter(a=>a.t==='core'),mi=c.ab.fil
   const ch=g.choose?`<select class="chs" data-choice="${esc(a.n)}" aria-label="${esc(a.n)} choice"${on&&!dis?'':' disabled'}>${opt(g.from,s.choices[a.n],g.choose==='prot'?'resistance…':g.choose+'…')}</select>`:'';
   return `<li data-tip="ab|${esc(c.n)}|${esc(a.n)}"${parent?` class="upg${live?'':' off'}" data-parent="${esc(parent)}"`:''}><label><input type="${kind==='major'?'radio':'checkbox'}" name="${kind}" data-pick="${kind}" value="${esc(a.n)}"${parent?` data-parent="${esc(parent)}"`:''}${on?' checked':''}${dis}><span><b>${esc(a.n)}</b><small>${esc(parent?a.d:(gline(g)||a.d))}</small></span></label>${ch}<span class="qi" tabindex="0" aria-label="Rules for ${esc(a.n)}">?</span></li>`};
  const majRow=a=>row(a,'major')+`<li class="upwrap${s.major===a.n?'':' off'}" data-ups="${esc(a.n)}"><span class="uph">Minor upgrades — count toward your 3 minors</span><ul class="ab">${(a.s||[]).map(u=>row(u,'minor',a.n)).join('')}</ul></li>`;
- const eq=c.eq,eqSel=(i,f)=>`<select data-f="${f}"${dis}>${opt(eq.picks[i],s[f],'Choose one…')}</select>`;
  return `<section class="cls"><div class="traits"><div><span class="lbl">Core skill</span><b data-tip="def|${c.skill}">${c.skill}</b></div><div><span class="lbl">Core domain</span><b data-tip="def|${c.domain}">${c.domain}</b></div><div><span class="lbl">Resource</span><b>${esc(c.res)}</b></div><div><span class="lbl">Page</span><b>${esc(c.p)}${c.wm?' · W&amp;M':''}</b></div></div>
  ${c.extra?`<p class="hint">${esc(c.extra)}</p>`:''}
  <div class="corea">${core.map(a=>`<p data-tip="ab|${esc(c.n)}|${esc(a.n)}"><b>${esc(a.n)}</b> — ${esc(a.d)} <span class="qi" tabindex="0">?</span></p>`).join('')}</div>
- <div class="eqs"><span class="lbl">Starting equipment</span>${eq.get?`<p class="eqget">You get: ${esc(eq.get)}</p>`:''}<div class="grid g2" style="margin-top:4px">${eq.picks.map((p,i)=>`<label>Pick one${eq.picks.length>1?' ('+(i+1)+')':''}${eqSel(i,i?'equip2':'equip')}</label>`).join('')}</div></div>
- <label class="eq">Other notes<input data-f="gear" value="${esc(s.gear)}" maxlength="200" placeholder="Anything that isn't a piece of gear"${dis}></label><div id="edgear"></div>
+ <div id="edgear"></div>
  <div class="grid g2 abl"><div><h3>Major ability <span class="cnt" id="cnt-major"></span></h3><ul class="ab">${ma.map(majRow).join('')}</ul>
   <h3 class="ze">Zenith abilities <span class="mut">— unlocked by a zenith beat, later</span></h3><ul class="ab zen">${ze.map(a=>`<li data-tip="ab|${esc(c.n)}|${esc(a.n)}"><span><b>${esc(a.n)}</b><small>${esc(a.d)}</small></span><span class="qi" tabindex="0">?</span></li>`).join('')}</ul></div>
  <div><h3>Minor abilities <span class="cnt" id="cnt-minor"></span></h3><ul class="ab">${mi.map(a=>row(a,'minor')).join('')}</ul></div></div></section>`}
@@ -224,11 +232,11 @@ function renderSum(id){const s=S.slots[id],box=$('#sum');if(!box)return;const r=
 
 function bindEditor(id){const ed=$('#ed'),s=()=>S.slots[id];
  ed.querySelectorAll('[data-f]').forEach(el=>{const f=el.dataset.f;const ev=el.tagName==='SELECT'?'change':'input';el.addEventListener(ev,()=>{
-  const v=el.value;const o=s();if(f==='cls'&&v!==o.cls){o.cls=v;o.major='';o.minors=[];o.choices={};o.equip='';o.equip2='';save(id);renderEditor();renderSlots();return}
+  const v=el.value;const o=s();if(f==='cls'&&v!==o.cls){o.cls=v;o.major='';o.minors=[];o.choices={};o.equip='';o.equip2='';o.items=(o.items||[]).filter(x=>!x.from);save(id);renderEditor();renderSlots();return}
   if(f==='calling'&&v!==o.calling){o.calling=v;o.answers={};save(id);renderEditor();renderSlots();return}
   o[f]=v;save(id);if(['name','player'].includes(f))renderSlots();renderSum(id)})});
  ed.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{const f=b.dataset.set,v=b.dataset.v,o=s();if(o[f]===v)return;
-  if(f==='cls'){o.major='';o.minors=[];o.choices={};o.equip=''}if(f==='calling')o.answers={};o[f]=v;save(id);hideTip();renderEditor();renderSlots()});
+  if(f==='cls'){o.major='';o.minors=[];o.choices={};o.equip='';o.equip2='';o.items=(o.items||[]).filter(x=>!x.from)}if(f==='calling')o.answers={};o[f]=v;save(id);hideTip();renderEditor();renderSlots()});
  ed.querySelectorAll('[data-pick]').forEach(i=>i.addEventListener('change',()=>{const o=s();if(i.dataset.pick==='major'){o.major=i.value;const drop=o.minors.filter(n=>{const p=parentOf(o.cls,n);return p&&p!==o.major});if(drop.length){o.minors=o.minors.filter(n=>!drop.includes(n));document.querySelectorAll('[data-pick="minor"]').forEach(x=>{if(drop.includes(x.value))x.checked=false})}}else{
   const set=new Set(o.minors);i.checked?set.add(i.value):set.delete(i.value);o.minors=[...set].slice(0,3)}save(id);renderSum(id)}));
  ed.querySelectorAll('[data-choice]').forEach(el=>el.addEventListener('change',()=>{s().choices[el.dataset.choice]=el.value;save(id);renderSum(id)}));
