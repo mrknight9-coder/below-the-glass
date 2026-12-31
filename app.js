@@ -136,7 +136,7 @@ function renderEditor(){const ed=$('#ed');const id=S.open;if(!id){ed.innerHTML=`
  </div>
  ${c?classBlock(s,c,dis):'<p class="hint">Choose a class to see its core traits and pick abilities.</p>'}
  <div class="grid g2">
-  <div><h3>Beats</h3><p class="hint">Pick 2 from your calling's beat lists${cl?` (${esc(cl.p)}–next page)`:''}. Minor ≈ one session, major 2–3 sessions. Each can be hit once; max one per situation. Tick a beat when it's hit to take its advance.</p>
+  <div><div id="edfo"></div><h3>Beats</h3><p class="hint">Pick 2 from your calling's beat lists${cl?` (${esc(cl.p)}–next page)`:''}. Minor ≈ one session, major 2–3 sessions. Each can be hit once; max one per situation. Tick a beat when it's hit to take its advance.</p>
    ${s.beats.slice(0,2).map((b,i)=>beatRow(s,b,i,dis)).join('')}
    ${s.adv.length?`<h4 class="advh">Advances taken</h4><ul class="advl">${s.adv.map((a,k)=>`<li data-tip="ab|${esc(s.cls)}|${esc(a.adv)}"><span class="bt ${esc(a.t)}">${esc(a.t)}</span><span><b>${esc(a.adv)}</b>${a.ch?' ('+esc(a.ch)+')':''}<small>from “${esc(a.x||'beat')}”</small></span>${can?`<button class="sm" data-advx="${k}" aria-label="Remove advance">×</button>`:''}</li>`).join('')}</ul>`:''}</div>
   <div><h3>Calling questions</h3>${cl?cl.q.map((q,i)=>`<label class="q">${esc(q)}<textarea data-ans="${i}" rows="2" maxlength="600"${dis}>${esc(s.answers[i]||'')}</textarea></label>`).join(''):'<p class="hint">Choose a calling to see its questions. Answer them as a group — they tie you to other delvers.</p>'}
@@ -145,13 +145,18 @@ function renderEditor(){const ed=$('#ed');const id=S.open;if(!id){ed.innerHTML=`
    ${[['people','People','A person in Derelictus'],['place','Place','A place in Derelictus or the Wakehouse']].map(([k,l,ph])=>`<div class="hvq"><label class="hvn">${l} #<select data-hvn="${k}"${dis}><option value="">—</option>${Array.from({length:20},(_,i)=>`<option${String(i+1)===s.haven[k].n?' selected':''}>${i+1}</option>`).join('')}</select></label><label class="hva">Answer<textarea data-hva="${k}" rows="2" maxlength="600" placeholder="${ph}"${dis}>${esc(s.haven[k].a)}</textarea></label></div>`).join('')}</div>
  </div>
  <div id="sum"></div></article>`;
- bindEditor(id);renderSum(id)}
+ bindEditor(id);edFo();renderSum(id)}
 function beatRow(s,b,i,dis){const c=CLS[s.cls];const el=c?eligible(s,b.t,b.adv):[];const a=b.adv?abil(s.cls,b.adv):null;const g=a&&a.g||{};
  const pick=b.hit?`<div class="advpick"><label>${b.t==='zenith'?'Zenith ability unlocked':b.t==='major'?'Major advance — pick an ability':'Minor advance — pick an ability'}<select data-beat-adv="${i}"${dis}>${opt(el.map(x=>x.n),b.adv,c?'Choose…':'Choose a class first')}</select></label>
   ${g.choose?`<label>${g.choose==='prot'?'Resistance':g.choose==='skill'?'Skill':'Domain'}<select data-beat-ch="${i}"${dis}>${opt(g.from,b.ch,'Choose…')}</select></label>`:''}
   ${a?`<p class="advd" data-tip="ab|${esc(s.cls)}|${esc(a.n)}"><b>${esc(a.n)}</b> — ${esc(a.d||gline(g))} <span class="qi" tabindex="0">?</span></p>`:''}
   ${b.adv&&!dis?`<button class="sm" data-bank="${i}">Bank it &amp; start a new beat</button>`:''}</div>`:'';
  return `<div class="beatb${b.hit?' hit':''}"><div class="beat"><label class="hitck" title="Hit this beat"><input type="checkbox" data-beat-hit="${i}"${b.hit?' checked':''}${dis} aria-label="Beat ${i+1} hit"></label><select data-beat-t="${i}" aria-label="Beat ${i+1} size"${dis}>${['minor','major','zenith'].map(t=>`<option${t===b.t?' selected':''}>${t}</option>`).join('')}</select><input data-beat-x="${i}" value="${esc(b.x)}" placeholder="Beat ${i+1}: pick from the list or write your own" maxlength="200"${dis}></div>${bpick(s,b,i,dis)}${pick}</div>`}
+function edFo(){const box=$('#edfo'),id=S.open;if(!box||!id)return;const t=T.track[id];if(!t)return;const tot=tTotal(t);
+ box.innerHTML=`<div class="fohead"><h3>Fallout <span class="pg">stress ${tot} · ${Math.round(Math.min(tot,12)/12*100)}% fallout chance</span></h3>${gm?'<button class="foadd" data-efadd="1">+ Add fallout</button>':''}</div><div class="fo">${t.fallout.length?t.fallout.map((f,k)=>`<span class="tag ${f.sev}" data-tip="fo|${f.sev}|${esc(f.r)}|${esc(f.n)}" tabindex="0">${esc(f.n)} <span class="tl">${f.sev==='Minor'?'m':'M'} · ${esc(f.r)}</span>${gm?`<button data-efx="${k}" aria-label="Remove ${esc(f.n)}">×</button>`:''}</span>`).join(''):'<span class="tl">None yet</span>'}</div><p class="hint">${gm?'Stress and fallout are also on the Tracker tab.':'The GM adds and clears fallout. Hover or tap one for what it does.'}</p>`}
+document.addEventListener('click',e=>{const b=e.target.closest('#edfo button');if(!b||!gm)return;const id=S.open;if(!id)return;
+ if(b.dataset.efadd)return falloutPrompt(id,'Blood','Minor','Add fallout by hand. Stress clears as the rules say.',true);
+ if(b.dataset.efx)return tChange(id,x=>x.fallout.splice(+b.dataset.efx,1))});
 function bpick(s,b,i,dis){const L=D.beats&&D.beats[s.calling];if(!L)return s.calling?'':`<p class="tl bpk">Pick a calling to get its beat list.</p>`;const list=L[b.t]||[];
  return `<label class="bpk tl">${esc(s.calling)} ${b.t} beats <span class="pg">${esc(L.p)}</span><select data-beat-pick="${i}"${dis}><option value="">Choose a ${b.t} beat…</option>${list.map(x=>`<option${x===b.x?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`}
 function classBlock(s,c,dis){const core=c.ab.filter(a=>a.t==='core'),mi=c.ab.filter(a=>a.t==='minor'),ma=c.ab.filter(a=>a.t==='major'),ze=c.ab.filter(a=>a.t==='zenith');
@@ -329,7 +334,7 @@ function subTrk(){if(!db)return;subWake();
  db.collection('track').onSnapshot(sn=>{let ch=false;sn.docs.forEach(d=>{if(IDS.includes(d.id)&&d.exists&&!tBusy['track/'+d.id]){T.track[d.id]=tnorm(d.data());ch=true}});
    sn.docChanges().forEach(c=>{if(c.type==='removed'&&IDS.includes(c.doc.id)){T.track[c.doc.id]=tblank();ch=true}});if(ch)trkRefresh()},()=>{});
  db.doc('table/state').onSnapshot(sn=>{if(tBusy['table/state'])return;T.table=tbnorm(sn.exists?sn.data():null);trkRefresh()},()=>{})}
-function trkRefresh(){if(S.tab==='gm')renderGM();if(S.tab==='brd')renderBoard();if(S.tab!=='trk')return;const a=document.activeElement;
+function trkRefresh(){if(S.tab==='pcs')edFo();if(S.tab==='gm')renderGM();if(S.tab==='brd')renderBoard();if(S.tab!=='trk')return;const a=document.activeElement;
  if(a&&$('#trk').contains(a)&&a.matches('input[type=text],input[type=number],input:not([type])')){tDeferred=true;return}renderTrk()}
 document.addEventListener('focusout',e=>{if(tDeferred&&$('#trk')?.contains(e.target))setTimeout(()=>{const a=document.activeElement;if(!(a&&$('#trk').contains(a)&&a.matches('input')))
  {tDeferred=false;renderTrk()}},0)});
@@ -340,7 +345,7 @@ async function tWrite(path,data,undoable=true){if(!db||!gm)return;const prev=pat
  try{await db.doc(path).set(JSON.parse(JSON.stringify(data)));conn('Saved',true)}catch(e){if(e&&e.code==='invalid_argument'){gm=false;conn('Tracker is GM-only',false);renderTrk()}else conn('Not saved — try again',false)}
  finally{tBusy[path]--;if(!tBusy[path])delete tBusy[path]}}
 // apply a change locally then persist
-function tChange(id,fn,undoable=true){if(!gm)return;const prev=JSON.parse(JSON.stringify(T.track[id]));fn(T.track[id]);renderTrk();if(S.tab==='gm')renderGM();
+function tChange(id,fn,undoable=true){if(!gm)return;const prev=JSON.parse(JSON.stringify(T.track[id]));fn(T.track[id]);renderTrk();if(S.tab==='pcs')edFo();if(S.tab==='gm')renderGM();
  pushUndo({path:'track/'+id,prev});tWrite('track/'+id,T.track[id],false)}
 function tTable(fn,undoable=true){if(!gm)return;const prev=JSON.parse(JSON.stringify(T.table));fn(T.table);renderTrk();if(S.tab==='brd')renderBoard();if(undoable)pushUndo({path:'table/state',prev});tWrite('table/state',T.table,false)}
 const tNote=m=>{T.table.log=[m,...(T.table.log||[])].slice(0,8)};
@@ -375,7 +380,7 @@ function cardT(id,i){const s=S.slots[id],t=T.track[id],tot=tTotal(t),pr=protOf(i
  ${owned(s).length?`<p class="ab2 tab2">${owned(s).map(o=>`<span data-tip="ab|${esc(s.cls)}|${esc(o.n)}" tabindex="0">${esc(o.n)}${o.ch?' ('+esc(o.ch)+')':''}</span>`).join(' · ')}</p>`:''}
  <div class="res">${RS.map(r=>{const v=+t.stress[r]||0,p=pr[r];return `<div class="rcell"><span class="rn" style="color:var(--${r})" data-tip="def|${r}">${r}${p?` <i>P${p}</i>`:''}</span><div class="bar"><span style="width:${Math.min(v,12)/12*100}%;background:var(--${r})"></span></div></div>
  <div class="rb">${gm?`<button class="sm" data-adj="-1" data-r="${r}" aria-label="${r} minus 1">−</button>`:''}<output>${v}</output>${gm?`<button class="sm" data-adj="1" data-r="${r}" aria-label="${r} plus 1">+</button><button class="sm" data-mark="${r}" title="Roll stress die, apply protection, check fallout">Mark</button><button class="sm" data-heal="${r}" title="Haunt or Mend: remove a roll of the stress die">Heal</button>`:''}</div>`}).join('')}</div>
- <div><div class="tl">Fallout</div><div class="fo">${t.fallout.length?t.fallout.map((f,k)=>`<span class="tag ${f.sev}" data-tip="fo|${f.sev}|${esc(f.r)}|${esc(f.n)}" tabindex="0">${esc(f.n)} <span class="tl">${f.sev[0]} · ${esc(f.r)}</span>${gm?`<button data-fx="${k}" aria-label="Remove ${esc(f.n)}">×</button>`:''}</span>`).join(''):'<span class="tl">None yet</span>'}${gm?'<button class="sm" data-fadd="1">+ Fallout</button>':''}</div></div>
+ <div><div class="fohead"><span class="tl">Fallout</span>${gm?'<button class="foadd" data-fadd="1">+ Add fallout</button>':''}</div><div class="fo">${t.fallout.length?t.fallout.map((f,k)=>`<span class="tag ${f.sev}" data-tip="fo|${f.sev}|${esc(f.r)}|${esc(f.n)}" tabindex="0">${esc(f.n)} <span class="tl">${f.sev==='Minor'?'m':'M'} · ${esc(f.r)}</span>${gm?`<button data-fx="${k}" aria-label="Remove ${esc(f.n)}">×</button>`:''}</span>`).join(''):'<span class="tl">None yet</span>'}</div></div>
  <div><div class="tl">Active beats</div>${s.beats.slice(0,2).map((b,k)=>`<label class="tbeat"><input type="checkbox" data-bh="${k}"${b.hit?' checked':''}${ro}><span class="bt ${esc(b.t)}">${esc(b.t)}</span><span><span class="${b.hit?'hitb':''}">${esc(b.x||'—')}</span>${b.hit?`<small class="hitm">${b.adv?' → '+esc(b.adv):' → player picks advance on Characters'}</small>`:''}</span></label>`).join('')}</div>
  ${gm?`<details><summary class="tl">Protection adjustments (gear, effects)</summary><div class="ctl" style="margin-top:6px">${RS.map(r=>`<label class="tl">${r} <input type="number" min="-9" max="9" data-padj="${r}" value="${+t.adj[r]||0}" style="width:4em"></label>`).join('')}<button class="sm" data-tclear="1">Clear stress &amp; fallout</button></div></details>`:''}</article>`}
 function drawLamps(){const box=$('#lamps');if(!box)return;const s=box.querySelector('svg');
@@ -573,11 +578,13 @@ function renderGMTools(){const box=$('#gmt');if(!box)return;const t=G2.tab;
  if(t==='ref'){body=`<p class="hint">In my own words. Delve Edition pages where known.</p><div class="qref">${QREF.map(([h,l])=>`<div class="qc"><h4>${h}</h4><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>`}
  if(t==='fo'){body=`<p class="hint">Core fallout (p. 84–93), in my own words. <b>I</b> immediate · <b>O</b> ongoing. Landmarks and adversaries often have their own.</p>
   <div class="qref"><div class="qc"><h4>The rules</h4><ul><li>After marking stress, roll d12. If it's ≤ total stress: fallout.</li><li><b>1–6 Minor:</b> clear that resistance's stress. <b>7–12 Major:</b> clear all stress.</li><li>Remove a Minor at a haunt with a d6 resource; downgrade a Major with a d8.</li><li>Two Minors can merge into a Major. Two Majors become a Critical only if player and GM agree. Critical retires or kills the character.</li><li><b>Aetheric Scourge</b> (spell): mark d6 stress to cast; a nearby target takes d6.</li></ul></div></div>
-  ${['Minor','Major','Critical'].map(sv=>`<h4 class="gg">${sv}</h4><div class="qref">${RS.filter(r=>(FX[sv][r]||[]).length).map(r=>`<div class="qc fxc" style="--c:var(--${r})"><h4>${r}</h4><ul>${FX[sv][r].map(f=>`<li><b>${esc(f.n)}</b>${f.t?` <span class="tl">${esc(f.t)}</span>`:''}${f.d?` — ${esc(f.d)}`:''}</li>`).join('')}</ul></div>`).join('')}</div>`).join('')}`}
+  ${['Minor','Major','Critical'].map(sv=>`<h4 class="gg">${sv}</h4><div class="qref">${RS.filter(r=>(FX[sv][r]||[]).length).map(r=>`<div class="qc fxc" style="--c:var(--${r})"><h4>${r}</h4><ul>${FX[sv][r].map(f=>`<li><b>${esc(f.n)}</b>${f.t?` <span class="tl">${esc(f.t)}</span>`:''}${f.d?` — ${esc(f.d)}`:''}</li>`).join('')}</ul></div>`).join('')}</div>`).join('')}
+`}
  if(t==='idx'){body=`<div class="qref">${Object.entries(IDX).map(([h,rows])=>`<div class="qc"><h4>${h}</h4><dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`).join('')}</div>`}
  box.innerHTML=`<div class="gmthead"><h2>Tables &amp; reference</h2><div class="gtabs" role="group" aria-label="GM tools">${tabs}</div></div>${body}`;
  if(t==='ds'&&G2.edit)setTimeout(()=>$('#dsta')?.focus(),0)}
 function gNote(m){if(gm)tTable(tb=>tNote(m),false)}
+
 document.addEventListener('click',e=>{const b=e.target.closest('#gmt button');if(!b)return;
  if(b.dataset.gtab){G2.tab=b.dataset.gtab;G2.edit=null;renderGMTools();return}
  const g=b.dataset.groll;

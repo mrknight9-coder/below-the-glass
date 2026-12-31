@@ -252,3 +252,20 @@ pre.recap{white-space:pre-wrap;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,
 .bpk{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin:6px 0 0 34px}.bpk select{flex:1 1 18em;max-width:100%;font-size:14px}
 .jump{margin:-4px 0 14px}.jump a{color:var(--teal)}
 @media (max-width:600px){#trk .sess{margin-left:0}.bpk{margin-left:0}}
+
+/* bounty board */
+#brd .notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+#brd .note{position:relative;background:#efe4d0;color:#2a1a14;border-radius:4px;padding:18px 18px 14px;box-shadow:0 6px 18px #0008;transform:rotate(-.6deg)}
+#brd .note:nth-child(2n){transform:rotate(.7deg)}#brd .note:nth-child(3n){transform:rotate(-.2deg)}
+#brd .note::before{content:"";position:absolute;top:8px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#7a1015;box-shadow:0 2px 2px #0006}
+#brd .note h3{font-family:"Grenze Gotisch",Georgia,serif;font-size:24px;margin:6px 0 8px;color:#2a1a14}
+#brd .note p{margin:6px 0;font-size:15px}#brd .note .ask{font-style:italic;color:#5a463c}
+#brd .note .ctl{margin-top:10px}#brd .note button{background:#fff8ec;color:#2a1a14;border-color:#b9a38c}#brd .note button.on{background:#7a1015;color:#fff;border-color:#7a1015}
+#brd .note .tl{color:#6b5a50}
+#brd .note.gone{opacity:.55}#brd .note.dim{outline:2px dashed #b9a38c;outline-offset:4px}
+#brd .stamp{position:absolute;bottom:14px;right:14px;transform:rotate(-8deg);border:3px solid #a3161d;color:#a3161d;font:700 18px/1 "Alegreya Sans",sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border-radius:4px}
+
+
+.fohead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.fohead h3{margin:0}
+button.foadd{min-height:34px;padding:4px 12px;border-radius:8px;border:1px solid var(--emb);background:color-mix(in srgb,var(--red) 22%,var(--pn2));color:#fff;font-weight:700;font-size:14px}
+button.foadd:hover{background:var(--red)}
